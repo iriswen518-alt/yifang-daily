@@ -37,6 +37,11 @@ h2 span.en,nav span.en{display:inline;margin-left:8px;font-size:15px}
 .pt{padding:6px 0;border-bottom:1px solid var(--line)}.pt p{margin:0}
 .pt:last-of-type{margin-bottom:10px}
 @media(max-width:560px){nav span.en{display:block;margin:0}.nb{margin-left:0}}
+.tts{display:flex;gap:8px;margin:8px 0 4px;max-width:420px}
+.tts button{flex:1;padding:7px 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--navy);font:inherit;font-size:15px;cursor:pointer}
+.tts button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pt{cursor:pointer}.pt.on,.pt:active{background:#fff8dc}
+
 </style></head><body><main>
 <header><h1>宜芳日報</h1><span>115年12月23日　09:06 更新 Updated</span></header>
 <nav><a href="javascript:void(0)" data-t="us">美股市場<span class="en">US Market</span></a><a href="javascript:void(0)" data-t="tw">台股市場<span class="en">Taiwan Market</span></a><a href="javascript:void(0)" data-t="news">新聞頭條<span class="en">Headlines</span></a></nav>
@@ -64,4 +69,24 @@ Handa stated that OMCAZIO obtained final approval from the U.S. FDA on September
 
 2. Taiwan stocks closed lower on the 22nd, with the benchmark index dropping 853.2 points at the close. It not only fell below the monthly moving average, but the closing index was reported at 38,667.49 points, losing the 39,000 mark.</p><a class="src" href="https://news.cnyes.com/news/id/6701855" target="_blank" rel="noopener">鉅亨網原文 Original article</a></div></details><details><summary><span class="t">12/22 22:12</span><span>行員稱「不簽明天就沒了」恐踩紅線！金管會列四大禁止行為 拚明年H1上路<span class="en">Bank employee says &quot;If you don&#x27;t sign today, it&#x27;ll be gone tomorrow&quot; may cross the line! FSC lists four prohibited behaviors, striving to launch in H1 next year</span></span></summary><div class="nb"><p>金管會研擬銀行濫用行為參考清單，採負面表列，涵蓋理財、授信、存匯等六大業務。草案列四大禁行：資訊揭露、推介招攬、商品適合度、數位干擾；全案仍審查溝通中。新制擴及全行、強調誠信文化與消費者權益，力拚2027年上半年上路。</p><p class="en">The Financial Supervisory Commission is drafting a reference list of abusive bank behaviors using a negative listing approach, covering six major businesses including wealth management, lending, and deposits/remittances. The draft lists four prohibited behaviors: information disclosure, solicitation/recommendation, product suitability, and digital interference; the entire case is still under review and communication. The new system will expand to the entire bank, emphasize a culture of integrity and consumer rights, and strive to launch in the first half of 2027.</p><a class="src" href="https://news.cnyes.com/news/id/6701868" target="_blank" rel="noopener">鉅亨網原文 Original article</a></div></details></section>
 </main><script>document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();
-document.getElementById(a.dataset.t).scrollIntoView({behavior:'smooth'})}));</script></body></html>
+document.getElementById(a.dataset.t).scrollIntoView({behavior:'smooth'})}));
+/* 2026-12-23 用戶「新聞網頁按了要會說話」：點新聞或市場重點即朗讀（瀏覽器內建語音，中文→英文） */
+(function(){const S=window.speechSynthesis;if(!S)return;
+function clr(){document.querySelectorAll('.tts button.on,.pt.on').forEach(b=>b.classList.remove('on'))}
+function say(list,mark){S.cancel();clr();list=list.filter(x=>x[0]);if(!list.length)return;if(mark)mark.classList.add('on');
+list.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(x[0]);u.lang=x[1];u.rate=x[1]==='en-US'?0.9:1;
+if(i===list.length-1)u.onend=()=>{if(mark)mark.classList.remove('on')};S.speak(u)})}
+function txt(d){const s=d.querySelector('summary>span:not(.t)');const e=s.querySelector('.en');
+const zt=Array.from(s.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('');
+const zb=d.querySelector('.nb p:not(.en)'),eb=d.querySelector('.nb p.en');
+return{zh:[zt,zb?zb.textContent:''].filter(Boolean).join('。'),en:[e?e.textContent:'',eb?eb.textContent:''].filter(Boolean).join('. ')}}
+document.querySelectorAll('#news details').forEach(d=>{const nb=d.querySelector('.nb');const bar=document.createElement('div');bar.className='tts';
+bar.innerHTML='<button type="button" data-l="zh">中文朗讀</button><button type="button" data-l="en">英文朗讀</button><button type="button" data-l="stop">停止朗讀</button>';
+nb.insertBefore(bar,nb.firstChild);
+bar.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const t=txt(d);
+if(b.dataset.l==='stop'){S.cancel();clr()}else if(b.dataset.l==='zh')say([[t.zh,'zh-TW']],b);else say([[t.en,'en-US']],b)});
+d.addEventListener('toggle',()=>{if(d.open){document.querySelectorAll('#news details[open]').forEach(o=>{if(o!==d)o.open=false});
+const t=txt(d);say([[t.zh,'zh-TW'],[t.en,'en-US']])}else if(!document.querySelector('#news details[open]')){S.cancel();clr()}})});
+document.querySelectorAll('.pt').forEach(p=>p.addEventListener('click',()=>{if(p.classList.contains('on')){S.cancel();clr();return}
+const z=p.querySelector('p:not(.en)'),e=p.querySelector('p.en');say([[z?z.textContent:'','zh-TW'],[e?e.textContent:'','en-US']],p)}));
+window.addEventListener('pagehide',()=>S.cancel())})();</script></body></html>
