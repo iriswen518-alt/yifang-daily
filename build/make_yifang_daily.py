@@ -118,7 +118,7 @@ def table(spec, D):
         chg, pct = c - p, (c / p - 1) * 100
         tr += (
             f'<tr><td class="l">{bi(name)}</td><td>{d.month}/{d.day}</td><td>{c:,.{dec}f}</td>'
-            f'<td class="{cls(chg)}">{chg:+,.{dec}f}</td><td class="{cls(pct)}">{pct:+.2f}%</td>'
+            f'<td class="{cls(chg)}">{chg:+,.{dec}f}</td><td class="{cls(pct)}"><span class="chip {cls(pct)}">{pct:+.2f}%</span></td>'
             f"{pc(c, w)}{pc(c, m)}{pc(c, y)}</tr>"
         )
         facts.append(
@@ -359,51 +359,78 @@ def news_html(per=5, use_llm=True):
 
 
 CSS = """
-:root{--bg:#f5f7fa;--card:#fff;--ink:#1c2733;--sub:#5b6776;--line:#e3e8ef;--navy:#3A568C;--up:#C00000;--dn:#00803C}
+:root{--bg:#f3f5f9;--card:#fff;--ink:#1c2733;--sub:#5b6776;--line:#e6eaf1;--soft:#f6f8fc;--navy:#3A568C;--navy2:#24365c;--up:#C00000;--dn:#00803C;--upbg:#fdecec;--dnbg:#e4f3ea}
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 -apple-system,"PingFang TC",sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:1280px;margin:0 auto;padding:20px 24px 48px}
-header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
-h1{font-size:24px;margin:0;color:var(--navy);font-weight:600}
-header span{font-size:15px;color:var(--sub)}
-nav{display:flex;gap:8px;margin-bottom:14px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
-nav a{flex:1;text-align:center;padding:7px 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--navy);text-decoration:none;font-size:17px}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;margin-bottom:14px;scroll-margin-top:60px}
-h2{font-size:19px;margin:0 0 8px;color:var(--navy);font-weight:600;border-left:4px solid var(--navy);padding-left:8px}
-h3{font-size:17px;margin:16px 0 6px;font-weight:600}
-ul{margin:4px 0;padding-left:1.3em}
-.pts li{margin:4px 0}
+.hero{background:linear-gradient(90deg,#1f3054 0%,#3A568C 58%,#5a7dc0 100%);color:#fff;padding:14px 24px 12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px rgba(28,39,51,.12)}
+.hero .in{max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px 16px}
+h1{font-size:34px;line-height:1.25;letter-spacing:.14em;margin:0;font-weight:600;color:#fff}
+h1 small{display:block;font-size:15px;letter-spacing:.32em;font-weight:400;opacity:.78;text-transform:uppercase;margin-top:2px}
+.hero .d{font-size:15px;line-height:1.5;opacity:.9;text-align:right}
+main{max-width:1280px;margin:16px auto 0;padding:0 24px 56px}
+.chip{display:inline-block;padding:0 9px;border-radius:999px;font-weight:600;line-height:1.6}
+.chip.pos{background:var(--upbg)}.chip.neg{background:var(--dnbg)}
+nav{display:flex;gap:6px;padding:6px;margin-bottom:14px;position:sticky;top:calc(var(--hh,96px) + 8px);z-index:2;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:14px;box-shadow:0 2px 12px rgba(28,39,51,.08)}
+nav a{flex:1;text-align:center;padding:8px 0;border-radius:10px;color:var(--navy);text-decoration:none;font-size:17px;font-weight:600;transition:background .15s,color .15s}
+nav a:hover{background:#e9eef8}
+nav a.on{background:var(--navy);color:#fff}
+nav a.on .en{color:#d5dff3}
+section{background:var(--card);border-radius:16px;padding:20px 22px 22px;margin-bottom:16px;scroll-margin-top:calc(var(--hh,96px) + 84px);box-shadow:0 2px 14px rgba(28,39,51,.05);counter-reset:pt}
+h2{font-size:20px;margin:0 0 12px;padding-bottom:10px;color:var(--navy2);font-weight:600;border-bottom:1px solid var(--line);display:flex;align-items:baseline}
+h2::before{content:"";flex:none;align-self:center;width:5px;height:20px;border-radius:3px;margin-right:10px;background:linear-gradient(var(--navy),#8aa5dc)}
+h3{font-size:17px;margin:24px 0 8px;font-weight:600;color:var(--navy2)}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
-th,td{padding:6px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
-th{font-weight:600;color:var(--sub);font-size:15px;background:#f8fafc}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--sub);font-size:15px;line-height:1.4;border-bottom:2px solid var(--line);vertical-align:bottom}
 td.l,th:first-child{text-align:left}
-.mv td:last-child{white-space:normal;text-align:left;min-width:14em;font-size:15px;line-height:1.5;color:var(--sub)}
+td.l:first-child{font-weight:600}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:var(--soft)}
+tbody tr:last-child td{border-bottom:none}
+.mv td:last-child{white-space:normal;text-align:left;min-width:14em;font-size:15px;line-height:1.5;color:var(--sub);font-weight:400}
 .mv th:last-child{text-align:left}
-tr.b td{font-weight:600}
+tr.b td{font-weight:600;background:var(--soft)}
 .pos{color:var(--up)}.neg{color:var(--dn)}
-details{border-bottom:1px solid var(--line);padding:8px 0}
-summary{cursor:pointer;list-style:none;display:flex;gap:10px}
+.pt{position:relative;padding:10px 12px 10px 46px;border-radius:10px;margin-bottom:2px;cursor:pointer;transition:background .15s}
+.pt::before{counter-increment:pt;content:counter(pt);position:absolute;left:10px;top:12px;width:26px;height:26px;border-radius:50%;background:#e9eef8;color:var(--navy);font-size:15px;font-weight:600;line-height:26px;text-align:center}
+.pt p{margin:0}
+.pt:last-of-type{margin-bottom:14px}
+.pt:hover{background:var(--soft)}
+.pt.on,.pt:active{background:#fff8dc}
+details{border-bottom:1px solid var(--line);padding:10px;border-radius:10px;transition:background .15s}
+details:hover{background:var(--soft)}
+details[open]{background:#fff8dc;border-bottom-color:transparent}
+summary{cursor:pointer;list-style:none;display:flex;gap:12px;align-items:flex-start}
 summary::-webkit-details-marker{display:none}
-summary .t{flex:none;color:var(--sub);font-size:15px;font-variant-numeric:tabular-nums;padding-top:2px}
-details[open]{background:#fff8dc;margin:0 -8px;padding:8px}
-.nb{margin:6px 0 2px 4.6em}.nb p{margin:0 0 4px}
-.src{font-size:15px;color:var(--navy)}
+summary>span:not(.t){flex:1;font-weight:500}
+summary .t{flex:none;width:6.6em;text-align:center;margin-top:3px;border-radius:6px;background:#eaeff7;color:var(--sub);font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums}
+details[open] summary .t{background:#fff}
+summary::after{content:"";flex:none;width:8px;height:8px;margin:8px 4px 0 0;border-right:2px solid #9aa6b6;border-bottom:2px solid #9aa6b6;transform:rotate(45deg);transition:transform .2s}
+details[open] summary::after{transform:rotate(-135deg);margin-top:13px}
+.nb{margin:8px 24px 2px calc(6.6em * 15 / 17 + 12px)}.nb p{margin:0 0 6px}
+.src{font-size:15px;color:var(--navy);text-underline-offset:3px}
 .en{color:var(--sub)}
 span.en{display:block;font-size:15px;font-weight:400;line-height:1.45}
 h2 span.en,nav span.en{display:inline;margin-left:8px;font-size:15px}
-.pt{padding:6px 0;border-bottom:1px solid var(--line)}.pt p{margin:0}
-.pt:last-of-type{margin-bottom:10px}
-@media(max-width:560px){nav span.en{display:block;margin:0}.nb{margin-left:0}}
-.tts{display:flex;gap:8px;margin:8px 0 4px;max-width:420px}
-.tts button{flex:1;padding:7px 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--navy);font:inherit;font-size:15px;cursor:pointer}
+.tts{display:flex;gap:8px;margin:2px 0 10px;max-width:420px}
+.tts button{flex:1;padding:6px 0;border:1px solid #d9dfe9;border-radius:999px;background:var(--card);color:var(--navy);font:inherit;font-size:15px;cursor:pointer;transition:background .15s,color .15s}
+.tts button:hover{background:#e9eef8}
 .tts button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.pt{cursor:pointer}.pt.on,.pt:active{background:#fff8dc}
+@media(max-width:560px){.hero{padding:10px 16px 8px}h1{font-size:26px}h1 small{font-size:13px;line-height:1.4}section{scroll-margin-top:calc(var(--hh,80px) + 96px)}main{padding:0 12px 40px}
+section{padding:16px 14px 18px}nav span.en{display:block;margin:0}.nb{margin-left:0;margin-right:0}
+summary{flex-wrap:wrap;gap:4px 8px}summary>span:not(.t){flex-basis:100%;order:3}summary::after{margin-left:auto}}
 
 """
 
 JS = """document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();
 document.getElementById(a.dataset.t).scrollIntoView({behavior:'smooth'})}));
+/* 2026-12-26 用戶「鎖定不動」：報頭固定在頂端，導覽列貼在報頭下方 */
+(function(){const h=document.querySelector('.hero');if(!h)return;const f=()=>document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');f();addEventListener('resize',f)})();
+(function(){const L=[...document.querySelectorAll('nav a')];if(!window.IntersectionObserver)return;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)L.forEach(a=>a.classList.toggle('on',a.dataset.t===e.target.id))}),{rootMargin:'-30% 0px -60% 0px'});
+document.querySelectorAll('section').forEach(s=>io.observe(s))})();
 /* 2026-12-23 用戶「新聞網頁按了要會說話」：點新聞或市場重點即朗讀（瀏覽器內建語音，中文→英文） */
 (function(){const S=window.speechSynthesis;if(!S)return;
 function clr(){document.querySelectorAll('.tts button.on,.pt.on').forEach(b=>b.classList.remove('on'))}
@@ -447,9 +474,9 @@ def build(use_llm=True):
             M.log(f"yifang LLM fail {e}")
     H = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>宜芳日報 {today:%Y-%m-%d}</title><style>{CSS}</style></head><body><main>
-<header><h1>宜芳日報</h1><span>{M.roc(today)}　{now:%H:%M} 更新 Updated</span></header>
-<nav><a href="javascript:void(0)" data-t="us">{bi("美股市場", "US Market")}</a><a href="javascript:void(0)" data-t="tw">{bi("台股市場", "Taiwan Market")}</a><a href="javascript:void(0)" data-t="news">{bi("新聞頭條", "Headlines")}</a></nav>
+<title>宜芳日報 {today:%Y-%m-%d}</title><style>{CSS}</style></head><body>
+<div class="hero"><div class="in"><h1>宜芳日報<small>Yifang Daily</small></h1><div class="d">{M.roc(today)}<br>{now:%H:%M} 更新 Updated</div></div></div><main>
+<nav><a href="javascript:void(0)" data-t="us" class="on">{bi("美股市場", "US Market")}</a><a href="javascript:void(0)" data-t="tw">{bi("台股市場", "Taiwan Market")}</a><a href="javascript:void(0)" data-t="news">{bi("新聞頭條", "Headlines")}</a></nav>
 <section id="us"><h2>{bi("美股市場", "US Market")}</h2>{points_html(p_us)}{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
 <section id="tw"><h2>{bi("台股市場", "Taiwan Market")}</h2>{points_html(p_tw)}{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
 <section id="news"><h2>{bi("新聞頭條", "Headlines")}</h2>{news_html(use_llm=use_llm)}</section>
