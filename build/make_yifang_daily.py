@@ -255,9 +255,10 @@ def llm_points(facts_us, facts_tw):
 {chr(10).join(facts_tw)}
 
 請上網查今天（{dt.date.today():%Y-%m-%d}）相關新聞，找出漲跌原因，輸出 JSON（不要任何其他文字）：
-{{"us":[{{"zh":"...","en":"..."}}],"tw":[{{"zh":"...","en":"..."}}]}}
+{{"us":[{{"zh":"...","en":"...","zh_more":"...","en_more":"..."}}],"tw":[{{"zh":"...","en":"...","zh_more":"...","en_more":"..."}}]}}
 - us：3點美股最近一個交易日重點；tw：3點台股最近一個交易日重點與今日觀察。
 - 每點說明「發生什麼＋原因」，zh 用繁體中文、台灣用語，不超過70字；en 用簡單易懂的英文，意思與 zh 相同。
+- zh_more：這一點的內文，2到3句補充背景、對市場的影響與後續觀察，不重複 zh 的句子，不超過150字；en_more 用簡單易懂的英文，意思與 zh_more 相同。
 - 漲跌方向與幅度一律以上列數據為準；原因要有新聞根據，查不到就只描述數據，不要猜。"""
     try:
         raw = chat(prompt, web=True)
@@ -284,12 +285,22 @@ def llm_points(facts_us, facts_tw):
 
 def points_html(pts):
     # 中英對照：每則獨立段落，中文一段、英文另起一段（不用列點）
-    return "".join(
-        f'<div class="pt"><p>{html.escape(p["zh"])}</p>'
-        + (f'<p class="en">{html.escape(p["en"])}</p>' if p.get("en") else "")
-        + "</div>"
-        for p in pts
-    )
+    # 2026-12-26 用戶「點選要打開內文」：有內文(zh_more)的重點做成可展開列，點選就地展開
+    out = ""
+    for p in pts:
+        head = f'<p>{html.escape(p["zh"])}</p>' + (
+            f'<p class="en">{html.escape(p["en"])}</p>' if p.get("en") else ""
+        )
+        if p.get("zh_more"):
+            more = f'<p>{html.escape(str(p["zh_more"]))}</p>' + (
+                f'<p class="en">{html.escape(str(p["en_more"]))}</p>'
+                if p.get("en_more")
+                else ""
+            )
+            out += f'<details class="pt"><summary>{head}</summary><div class="more">{more}</div></details>'
+        else:
+            out += f'<div class="pt">{head}</div>'
+    return out
 
 
 def news_html(per=5, use_llm=True):
@@ -395,7 +406,11 @@ tr.b td{font-weight:600;background:var(--soft)}
 .pos{color:var(--up)}.neg{color:var(--dn)}
 .pt{position:relative;padding:10px 12px 10px 46px;border-radius:10px;margin-bottom:2px;cursor:pointer;transition:background .15s}
 .pt::before{counter-increment:pt;content:counter(pt);position:absolute;left:10px;top:12px;width:26px;height:26px;border-radius:50%;background:#e9eef8;color:var(--navy);font-size:15px;font-weight:600;line-height:26px;text-align:center}
-.pt p{margin:0}
+.pt{border-bottom:none}.pt p{margin:0}
+.pt summary{display:block;position:relative;padding-right:30px}
+.pt summary::after{position:absolute;right:6px;top:2px}
+.pt[open] summary::after{margin-top:13px}
+.more{margin-top:8px;padding-top:8px;border-top:1px dashed #e3d59c}.more p+p{margin-top:2px}
 .pt:last-of-type{margin-bottom:14px}
 .pt:hover{background:var(--soft)}
 .pt.on,.pt:active{background:#fff8dc}
@@ -448,8 +463,10 @@ bar.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)retu
 if(b.dataset.l==='stop'){S.cancel();clr()}else if(b.dataset.l==='zh')say([[t.zh,'zh-TW']],b);else say([[t.en,'en-US']],b)});
 d.addEventListener('toggle',()=>{if(d.open){document.querySelectorAll('#news details[open]').forEach(o=>{if(o!==d)o.open=false});
 const t=txt(d);say([[t.zh,'zh-TW'],[t.en,'en-US']])}else if(!document.querySelector('#news details[open]')){S.cancel();clr()}})});
-document.querySelectorAll('.pt').forEach(p=>p.addEventListener('click',()=>{if(p.classList.contains('on')){S.cancel();clr();return}
-const z=p.querySelector('p:not(.en)'),e=p.querySelector('p.en');say([[z?z.textContent:'','zh-TW'],[e?e.textContent:'','en-US']],p)}));
+function ptx(p){const g=q=>Array.from(p.querySelectorAll(q)).map(x=>x.textContent).join(' ');return[[g('p:not(.en)'),'zh-TW'],[g('p.en'),'en-US']]}
+document.querySelectorAll('.pt').forEach(p=>{if(p.tagName==='DETAILS'){p.addEventListener('toggle',()=>{if(p.open){document.querySelectorAll('details.pt[open]').forEach(o=>{if(o!==p)o.open=false});say(ptx(p))}
+else if(!document.querySelector('details.pt[open]')){S.cancel();clr()}})}
+else p.addEventListener('click',()=>{if(p.classList.contains('on')){S.cancel();clr();return}say(ptx(p),p)})});
 window.addEventListener('pagehide',()=>S.cancel())})();"""
 
 
