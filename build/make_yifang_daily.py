@@ -449,9 +449,11 @@ document.querySelectorAll('section').forEach(s=>io.observe(s))})();
 /* 2026-12-23 用戶「新聞網頁按了要會說話」：點新聞或市場重點即朗讀（瀏覽器內建語音，中文→英文） */
 (function(){const S=window.speechSynthesis;if(!S)return;
 function clr(){document.querySelectorAll('.tts button.on,.pt.on').forEach(b=>b.classList.remove('on'))}
-function say(list,mark){S.cancel();clr();list=list.filter(x=>x[0]);if(!list.length)return;if(mark)mark.classList.add('on');
-list.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(x[0]);u.lang=x[1];u.rate=x[1]==='en-US'?0.9:1;
-if(i===list.length-1)u.onend=()=>{if(mark)mark.classList.remove('on')};S.speak(u)})}
+let Q=[];
+function say(list,mark){const busy=S.speaking||S.pending;S.cancel();clr();list=list.filter(x=>x[0]);if(!list.length)return;if(mark)mark.classList.add('on');
+const go=()=>{Q=list.map((x,i)=>{const u=new SpeechSynthesisUtterance(x[0]);u.lang=x[1];u.rate=x[1]==='en-US'?0.9:1;
+if(i===list.length-1)u.onend=()=>{if(mark)mark.classList.remove('on')};return u});S.resume();Q.forEach(u=>S.speak(u))};
+if(busy)setTimeout(go,120);else go()}
 function txt(d){const s=d.querySelector('summary>span:not(.t)');const e=s.querySelector('.en');
 const zt=Array.from(s.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('');
 const zb=d.querySelector('.nb p:not(.en)'),eb=d.querySelector('.nb p.en');
@@ -461,11 +463,11 @@ bar.innerHTML='<button type="button" data-l="zh">中文朗讀</button><button ty
 nb.insertBefore(bar,nb.firstChild);
 bar.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const t=txt(d);
 if(b.dataset.l==='stop'){S.cancel();clr()}else if(b.dataset.l==='zh')say([[t.zh,'zh-TW']],b);else say([[t.en,'en-US']],b)});
-d.addEventListener('toggle',()=>{if(d.open){document.querySelectorAll('#news details[open]').forEach(o=>{if(o!==d)o.open=false});
-const t=txt(d);say([[t.zh,'zh-TW'],[t.en,'en-US']])}else if(!document.querySelector('#news details[open]')){S.cancel();clr()}})});
+d.querySelector('summary').addEventListener('click',()=>{if(!d.open){document.querySelectorAll('details[open]').forEach(o=>{if(o!==d)o.open=false});
+const t=txt(d);say([[t.zh,'zh-TW'],[t.en,'en-US']])}else{S.cancel();clr()}})});
 function ptx(p){const g=q=>Array.from(p.querySelectorAll(q)).map(x=>x.textContent).join(' ');return[[g('p:not(.en)'),'zh-TW'],[g('p.en'),'en-US']]}
-document.querySelectorAll('.pt').forEach(p=>{if(p.tagName==='DETAILS'){p.addEventListener('toggle',()=>{if(p.open){document.querySelectorAll('details.pt[open]').forEach(o=>{if(o!==p)o.open=false});say(ptx(p))}
-else if(!document.querySelector('details.pt[open]')){S.cancel();clr()}})}
+document.querySelectorAll('.pt').forEach(p=>{if(p.tagName==='DETAILS'){p.querySelector('summary').addEventListener('click',()=>{if(!p.open){document.querySelectorAll('details[open]').forEach(o=>{if(o!==p)o.open=false});say(ptx(p))}
+else{S.cancel();clr()}})}
 else p.addEventListener('click',()=>{if(p.classList.contains('on')){S.cancel();clr();return}say(ptx(p),p)})});
 window.addEventListener('pagehide',()=>S.cancel())})();"""
 
