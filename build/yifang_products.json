@@ -1,0 +1,82 @@
+{
+"MSTR": {
+"en": "Bitcoin treasury and analytics software",
+"zh": "比特幣資產與企業分析軟體"
+},
+"CRWV": {
+"en": "Cloud infrastructure and AI solutions",
+"zh": "雲端基礎設施與AI解決方案"
+},
+"COIN": {
+"en": "Crypto asset platform and exchange",
+"zh": "加密貨幣資產平台與交易所"
+},
+"DELL": {
+"en": "Computer hardware and IT solutions",
+"zh": "電腦硬體與資訊科技解決方案"
+},
+"ADBE": {
+"en": "Digital media and experience software",
+"zh": "數位媒體與體驗軟體"
+},
+"ARM": {
+"en": "CPU and GPU semiconductor IP",
+"zh": "CPU與GPU半導體智慧財產權"
+},
+"AMAT": {
+"en": "Semiconductor equipment and software",
+"zh": "半導體設備與材料工程解決方案"
+},
+"INTC": {
+"en": "Semiconductors and computing products",
+"zh": "半導體與運算相關產品"
+},
+"ASML": {
+"en": "Lithography semiconductor systems",
+"zh": "微影半導體設備系統"
+},
+"KLAC": {
+"en": "Semiconductor process control tools",
+"zh": "半導體製程控制與檢測工具"
+},
+"3653": {
+"en": "Precision tooling and electronic parts",
+"zh": "精密模具與電子零組件"
+},
+"3017": {
+"en": "Thermal and electronic solutions",
+"zh": "散熱解決方案與電子零組件"
+},
+"2359": {
+"en": "Generators, chips, and components",
+"zh": "發電機、半導體與電子零組件"
+},
+"2316": {
+"en": "Printed circuit boards and PCBs",
+"zh": "印刷電路板製造與銷售"
+},
+"6669": {
+"en": "Servers and storage equipment",
+"zh": "伺服器與儲存設備"
+},
+"2471": {
+"en": "Computer equipment and software",
+"zh": "電腦設備與商業管理軟體"
+},
+"2468": {
+"en": "Office equipment and IT services",
+"zh": "辦公設備與資訊服務"
+},
+"6526": {
+"en": "Wireless and broadband communication SoC",
+"zh": "無線與寬頻通訊晶片解決方案"
+},
+"2379": {
+"en": "Integrated circuits and network ICs",
+"zh": "積體電路與網路通訊晶片"
+},
+"2408": {
+"en": "DRAM semiconductor memory products",
+"zh": "DRAM半導體記憶體產品"
+}
+}
