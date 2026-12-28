@@ -487,7 +487,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--serif);-
 h1{margin:0;text-align:center;font:700 46px/1.15 var(--serif);letter-spacing:.01em;color:var(--ink)}
 h1 small{display:block;margin-top:4px;font:400 13px/1.5 var(--sans);letter-spacing:.44em;padding-left:.44em;text-transform:uppercase;color:var(--sub)}
 .hero .d{font:15px/1.5 var(--sans);color:var(--sub)}
-.hero .d:last-child{text-align:right}
+.hero .d:last-child{text-align:right;display:flex;justify-content:flex-end;align-items:center;gap:12px}
+/* 2026-12-28 用戶「右上角都要有搜尋欄位」：四個站共用（SEARCH_HTML／SEARCH_JS），輸入即篩選頁面條目 */
+#q{width:230px;max-width:100%;padding:5px 8px;border:1px solid var(--rule);border-radius:2px;background:#fff;color:var(--ink);font:16px/1.4 var(--sans);-webkit-appearance:none;appearance:none}
+#q:focus{outline:2px solid var(--navy);outline-offset:1px}
+#qn{font:13px/1.5 var(--sans);color:var(--sub);white-space:nowrap}
+.qhide{display:none!important}
 main{max-width:1280px;margin:0 auto;padding:0 24px 56px}
 nav{position:sticky;top:var(--hh,96px);z-index:4;display:flex;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:6px}
 nav a{flex:1;text-align:center;padding:10px 0 7px;color:var(--ink);text-decoration:none;font:600 15px/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;border-bottom:3px solid transparent;transition:color .15s,border-color .15s}
@@ -554,7 +559,7 @@ summary>span:not(.t) .zh{font-family:var(--serif);margin-top:3px}
 .tts button.on{background:var(--ink);color:#fff}
 iframe.rel{display:block;width:100%;height:calc(100vh - var(--hh,96px) - 150px);min-height:560px;border:0;margin-bottom:8px;background:#fff}
 @media(max-width:760px){.hero{padding:8px 14px 6px}.hero .in{grid-template-columns:1fr;gap:0}h1{font-size:32px}h1 small{margin-top:2px}
-.hero .d{text-align:center;font-size:13px}.hero .d:last-child{text-align:center;display:none}
+.hero .d{text-align:center;font-size:13px}.hero .d:last-child{justify-content:center;margin-top:4px}.hero .d:last-child .upd{display:none}#q{width:100%}
 main{padding:0 14px 40px}nav span.zh{display:block;margin:0;font-size:13px;letter-spacing:.04em}nav a{font-size:13px;letter-spacing:.04em}
 section{scroll-margin-top:calc(var(--hh,80px) + 70px)}h2{font-size:22px}
 .pts{grid-template-columns:1fr}.pts .pt:first-child{grid-row:auto;border-right:none;padding-right:0;border-bottom:1px solid var(--line)}
@@ -566,6 +571,20 @@ section{scroll-margin-top:calc(var(--hh,80px) + 70px)}h2{font-size:22px}
 .mv td.prod{white-space:normal;text-align:left;min-width:11em;font-size:15px;line-height:1.5;font-weight:400}
 .mv th:nth-last-child(2){text-align:left}
 """
+
+SEARCH_HTML = '<span id="qn"></span><input id="q" type="search" aria-label="Search 搜尋" autocomplete="off">'
+SEARCH_JS = """(function(){const q=document.getElementById('q'),n=document.getElementById('qn');if(!q)return;
+const SEL='.grid>details,.all>.grid>details,.pts>.pt,.qa>.pt,.cols details';
+function run(){const k=q.value.trim().toLowerCase();const items=[...document.querySelectorAll(SEL)];let hit=0;
+items.forEach(e=>{const ok=!k||e.textContent.toLowerCase().includes(k);e.classList.toggle('qhide',!ok);if(ok&&k)hit++;
+ e.querySelectorAll('.rd .en').forEach(r=>r.classList.toggle('qhide',!!k&&!r.textContent.toLowerCase().includes(k)&&ok&&[...e.querySelectorAll('.rd .en')].some(x=>x.textContent.toLowerCase().includes(k))))});
+document.querySelectorAll('details.all').forEach(d=>{if(k)d.open=true});
+document.querySelectorAll('main section').forEach(s=>{const its=s.querySelectorAll(SEL);s.classList.toggle('qhide',!!k&&its.length>0&&![...its].some(e=>!e.classList.contains('qhide')))});
+document.querySelectorAll('main section h3').forEach(h=>{let x=h.nextElementSibling,any=false,has=false;while(x&&x.tagName!=='H3'&&x.tagName!=='H2'){const its=x.matches&&x.matches(SEL)?[x]:[...(x.querySelectorAll?x.querySelectorAll(SEL):[])];if(its.length){has=true;if(its.some(e=>!e.classList.contains('qhide')))any=true}x=x.nextElementSibling}h.classList.toggle('qhide',!!k&&has&&!any)});
+n.textContent=k?hit+' found':'';}
+let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(run,150)});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';run()}});
+addEventListener('resize',()=>{const h=document.querySelector('.hero');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')});})();"""
 
 JS = """document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();
 document.getElementById(a.dataset.t).scrollIntoView({behavior:'smooth'})}));
@@ -632,14 +651,14 @@ def build(use_llm=True):
     H = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market Daily {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}</style></head><body>
-<div class="hero"><div class="in"><div class="d">{today:%B} {today.day}, {today.year}</div><h1>Market Daily</h1><div class="d">Updated {now:%H:%M}</div></div></div><main>
+<div class="hero"><div class="in"><div class="d">{today:%B} {today.day}, {today.year}</div><h1>Market Daily</h1><div class="d"><span class="upd">Updated {now:%H:%M}</span>{SEARCH_HTML}</div></div></div><main>
 <nav><a href="javascript:void(0)" data-t="us" class="on">US Market</a><a href="javascript:void(0)" data-t="tw">Taiwan Market</a>{qa_nav}<a href="javascript:void(0)" data-t="news">Headlines</a><a href="javascript:void(0)" data-t="rel">Relation Maps</a></nav>
 <section id="us"><h2>US Market</h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
 <section id="tw"><h2>Taiwan Market</h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
 {qa_sec}
 <section id="news"><h2>Headlines</h2>{news_html(use_llm=use_llm)}</section>
 {REL}
-</main><script>{JS}</script><script>{REL_JS}</script></body></html>"""
+</main><script>{JS}</script><script>{SEARCH_JS}</script><script>{REL_JS}</script></body></html>"""
     os.makedirs(M.OUTDIR, exist_ok=True)
     out = os.path.join(M.OUTDIR, f"宜芳日報_{today:%Y-%m-%d}.html")
     with open(out, "w", encoding="utf-8") as fh:
