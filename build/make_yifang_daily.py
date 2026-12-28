@@ -378,13 +378,13 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--serif);-webkit-text-size-adjust:100%}
 .hero{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 24px 8px;border-bottom:3px double var(--rule)}
 .hero .in{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
-h1{margin:0;text-align:center;font:700 44px/1.15 var(--serif);letter-spacing:.2em;padding-left:.2em;color:var(--ink)}
+h1{margin:0;text-align:center;font:700 46px/1.15 var(--serif);letter-spacing:.01em;color:var(--ink)}
 h1 small{display:block;margin-top:4px;font:400 13px/1.5 var(--sans);letter-spacing:.44em;padding-left:.44em;text-transform:uppercase;color:var(--sub)}
 .hero .d{font:15px/1.5 var(--sans);color:var(--sub)}
 .hero .d:last-child{text-align:right}
 main{max-width:1280px;margin:0 auto;padding:0 24px 56px}
 nav{position:sticky;top:var(--hh,96px);z-index:4;display:flex;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:6px}
-nav a{flex:1;text-align:center;padding:10px 0 7px;color:var(--ink);text-decoration:none;font:600 16px/1.5 var(--sans);letter-spacing:.08em;border-bottom:3px solid transparent;transition:color .15s,border-color .15s}
+nav a{flex:1;text-align:center;padding:10px 0 7px;color:var(--ink);text-decoration:none;font:600 15px/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;border-bottom:3px solid transparent;transition:color .15s,border-color .15s}
 nav a:hover{color:var(--navy)}
 nav a.on{color:var(--navy);border-bottom-color:var(--navy)}
 section{padding:18px 0 10px;scroll-margin-top:calc(var(--hh,96px) + 56px)}
@@ -443,9 +443,9 @@ summary>span:not(.t) .en{font-family:var(--serif);margin-top:3px}
 .tts button:hover{background:var(--soft)}
 .tts button.on{background:var(--ink);color:#fff}
 iframe.rel{display:block;width:100%;height:calc(100vh - var(--hh,96px) - 150px);min-height:560px;border:0;margin-bottom:8px;background:#fff}
-@media(max-width:760px){.hero{padding:8px 14px 6px}.hero .in{grid-template-columns:1fr;gap:0}h1{font-size:30px}h1 small{margin-top:2px}
+@media(max-width:760px){.hero{padding:8px 14px 6px}.hero .in{grid-template-columns:1fr;gap:0}h1{font-size:32px}h1 small{margin-top:2px}
 .hero .d{text-align:center;font-size:13px}.hero .d:last-child{text-align:center;display:none}
-main{padding:0 14px 40px}nav span.en{display:block;margin:0;font-size:13px;letter-spacing:.04em}nav a{font-size:15px;letter-spacing:.02em}
+main{padding:0 14px 40px}nav span.en{display:block;margin:0;font-size:13px;letter-spacing:.04em}nav a{font-size:13px;letter-spacing:.04em}
 section{scroll-margin-top:calc(var(--hh,80px) + 70px)}h2{font-size:22px}
 .pts{grid-template-columns:1fr}.pts .pt:first-child{grid-row:auto;border-right:none;padding-right:0;border-bottom:1px solid var(--line)}
 .pts .pt:first-child>p:first-child,.pts .pt:first-child summary>p:first-child{font-size:23px}
@@ -509,11 +509,11 @@ def build(use_llm=True):
     H = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>宜芳日報 {today:%Y-%m-%d}</title><style>{CSS}</style></head><body>
-<div class="hero"><div class="in"><div class="d">{M.roc(today)}</div><h1>宜芳日報<small>Yifang Daily</small></h1><div class="d">{now:%H:%M} 更新 Updated</div></div></div><main>
-<nav><a href="javascript:void(0)" data-t="us" class="on">{bi("美股市場", "US Market")}</a><a href="javascript:void(0)" data-t="tw">{bi("台股市場", "Taiwan Market")}</a><a href="javascript:void(0)" data-t="news">{bi("新聞頭條", "Headlines")}</a><a href="javascript:void(0)" data-t="rel">{bi("市場關聯", "Relation Maps")}</a></nav>
-<section id="us"><h2>{bi("美股市場", "US Market")}</h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
-<section id="tw"><h2>{bi("台股市場", "Taiwan Market")}</h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
-<section id="news"><h2>{bi("新聞頭條", "Headlines")}</h2>{news_html(use_llm=use_llm)}</section>
+<div class="hero"><div class="in"><div class="d">{M.roc(today)}</div><h1>Yifang Daily</h1><div class="d">{now:%H:%M} 更新 Updated</div></div></div><main>
+<nav><a href="javascript:void(0)" data-t="us" class="on">US Market</a><a href="javascript:void(0)" data-t="tw">Taiwan Market</a><a href="javascript:void(0)" data-t="news">Headlines</a><a href="javascript:void(0)" data-t="rel">Relation Maps</a></nav>
+<section id="us"><h2>US Market</h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
+<section id="tw"><h2>Taiwan Market</h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
+<section id="news"><h2>Headlines</h2>{news_html(use_llm=use_llm)}</section>
 {REL}
 </main><script>{JS}</script></body></html>"""
     os.makedirs(M.OUTDIR, exist_ok=True)
@@ -538,7 +538,7 @@ def build(use_llm=True):
 # 2026-12-28 用戶「宜芳日報 與市場關聯圖整合」：第四分頁內嵌市場關聯圖公開站（每日本機排程更新，五張圖自帶切換列）
 REL_URL = "https://iriswen518-alt.github.io/market-map/"
 REL = (
-    f'<section id="rel"><h2>{bi("市場關聯", "Relation Maps")}</h2>'
+    f'<section id="rel"><h2>Relation Maps</h2>'
     f'<iframe class="rel" src="{REL_URL}?paper" title="市場關聯圖" loading="lazy"></iframe>'
     f'<a class="src" href="{REL_URL}" target="_blank" rel="noopener">另開視窗 Open in a new window</a></section>'
 )
