@@ -3,7 +3,7 @@
 <title>Market Daily 2026-12-28</title><style>
 /* 2026-12-28 用戶「market daily 字體太大了 請恢復 跟expert daily 一樣」：頭條不再放大（原 28px／各欄首則 23px），標題一律 19／18px，與 Expert Daily 相同 */
 :root{--bg:#fff;--ink:#111;--sub:#555;--line:#d9d9d9;--rule:#111;--navy:#0b2a4a;--soft:#f6f4ef;--up:#C00000;--dn:#00703C;
---serif:"Times New Roman",Times,"Songti TC","Noto Serif TC","PMingLiU",serif;--sans:-apple-system,"Helvetica Neue","PingFang TC",sans-serif}
+--serif:"Times New Roman",Times,"Songti TC","Noto Serif TC","PMingLiU",serif;--sans:-apple-system,"Helvetica Neue","PingFang TC",sans-serif;--head:"Times New Roman",Times,"PingFang TC","Heiti TC",sans-serif}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--serif);-webkit-text-size-adjust:100%}
@@ -25,7 +25,7 @@ nav a:hover{color:var(--navy)}
 nav a.on{color:var(--navy);border-bottom-color:var(--navy)}
 section{padding:18px 0 10px;scroll-margin-top:calc(var(--hh,96px) + 56px)}
 h2{margin:0 0 12px;font:700 24px/1.4 var(--serif);color:var(--ink)}
-h3{margin:28px 0 6px;padding-bottom:5px;border-bottom:1px solid var(--rule);font:700 17px/1.5 var(--sans)}
+h3{margin:28px 0 6px;padding-bottom:5px;border-bottom:1px solid var(--rule);font:700 17px/1.5 var(--head)}
 .zh{color:var(--sub)}
 span.zh{display:block;font-size:15px;font-weight:400;line-height:1.45}
 h2 span.zh,nav span.zh{display:inline;margin-left:10px;font:400 13px/1.5 var(--sans);letter-spacing:.16em;text-transform:uppercase}
@@ -42,11 +42,11 @@ h2 span.zh,nav span.zh{display:inline;margin-left:10px;font:400 13px/1.5 var(--s
 .pt summary{display:block;list-style:none}
 .qa .more ul{margin:0 0 4px;padding-left:1.3em}.qa .more li{font:400 17px/1.7 var(--serif);margin:0 0 4px}
 .must .pt span.t{display:block;font:700 15px/1.5 "Times New Roman",Times,serif;color:var(--sub)}.must .pt span.t+p{font:700 19px/1.45 var(--serif);color:inherit;margin-top:0}
-.qa .more h3,.must .more h3{margin:14px 0 6px;font-size:15px;letter-spacing:.12em;color:var(--navy);border-bottom:none;border-top:1px solid var(--line);padding:8px 0 0}
+.qa .more h3,.must .more h3{margin:14px 0 6px;font-size:17px;letter-spacing:0;color:var(--navy);border-bottom:none;border-top:1px solid var(--line);padding:8px 0 0}
 .qa .more h3 span.zh,.must .more h3 span.zh{display:inline;margin-left:8px;font:400 13px/1.5 var(--sans);letter-spacing:.12em}
 .qa .pt:last-child{border-bottom:none}.qa .pt summary::after{content:"Answer 看回答"}.qa .pt[open] summary::after{content:"Close 收合"}
 .pt summary::-webkit-details-marker{display:none}
-.pt summary::after{content:"Read more 展開內文";display:block;margin-top:6px;font:13px/1.5 var(--sans);letter-spacing:.06em;color:var(--navy)}
+.pt summary::after{content:"Read more 展開內文";display:block;margin-top:6px;font:15px/1.5 var(--head);letter-spacing:0;color:var(--navy)}
 .pt[open] summary::after{content:"Close 收合"}
 .pt[open],.pt.on{background:#fff8dc;padding-left:12px;padding-right:12px}
 .more{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
@@ -66,7 +66,7 @@ tr.b td{font-weight:700;border-top:1px solid var(--rule)}
 .cols{display:grid;grid-template-columns:repeat(3,1fr)}
 .col{padding:0 24px;border-right:1px solid var(--line);min-width:0}
 .col:first-child{padding-left:0}.col:last-child{padding-right:0;border-right:none}
-.col h3{margin:0;padding:6px 0 2px;border-bottom:none;border-top:1px solid var(--rule);font-size:15px;letter-spacing:.12em;color:var(--navy)}
+.col h3{margin:0;padding:6px 0 2px;border-bottom:none;border-top:1px solid var(--rule);font-size:17px;letter-spacing:0;color:var(--navy)}
 .col h3 span.zh{display:inline;margin-left:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
 #news details{border-bottom:1px solid var(--line);padding:12px 0;transition:background .15s}
 #news details:last-child{border-bottom:none}
@@ -135,7 +135,7 @@ table.rdata th{text-align:left}
 #rdetail .tag{font:13px/1.6 var(--sans);color:var(--sub);margin-bottom:6px}
 #rdetail p{margin:6px 0 0}
 #rdetail p.zh{margin-top:2px;font-size:15px}
-#rdetail h5{margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--rule);font:700 15px/1.5 var(--sans)}
+#rdetail h5{margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--rule);font:700 17px/1.5 var(--head)}
 #rdetail h5 .zh{display:inline;margin-left:8px;font-size:13px}
 #rdetail .row{padding:6px 0;border-bottom:1px solid var(--line);font:15px/1.6 var(--serif)}
 </style></head><body>
