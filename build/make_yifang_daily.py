@@ -570,14 +570,14 @@ def build(use_llm=True):
             M.log(f"yifang LLM fail {e}")
     H = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>宜芳日報 {today:%Y-%m-%d}</title><style>{CSS}</style></head><body>
+<title>宜芳日報 {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}</style></head><body>
 <div class="hero"><div class="in"><div class="d">{today:%B} {today.day}, {today.year}</div><h1>Yifang Daily</h1><div class="d">Updated {now:%H:%M}</div></div></div><main>
 <nav><a href="javascript:void(0)" data-t="us" class="on">US Market</a><a href="javascript:void(0)" data-t="tw">Taiwan Market</a><a href="javascript:void(0)" data-t="news">Headlines</a><a href="javascript:void(0)" data-t="rel">Relation Maps</a></nav>
 <section id="us"><h2>US Market</h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
 <section id="tw"><h2>Taiwan Market</h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
 <section id="news"><h2>Headlines</h2>{news_html(use_llm=use_llm)}</section>
 {REL}
-</main><script>{JS}</script></body></html>"""
+</main><script>{JS}</script><script>{REL_JS}</script></body></html>"""
     os.makedirs(M.OUTDIR, exist_ok=True)
     out = os.path.join(M.OUTDIR, f"宜芳日報_{today:%Y-%m-%d}.html")
     with open(out, "w", encoding="utf-8") as fh:
@@ -597,13 +597,154 @@ def build(use_llm=True):
     return fixed
 
 
-# 2026-12-28 用戶「宜芳日報 與市場關聯圖整合」：第四分頁內嵌市場關聯圖公開站（每日本機排程更新，五張圖自帶切換列）
+# 2026-12-28 用戶「不喜歡跟宜芳日報的風格不一」「請從底層重建」：市場關聯不再內嵌外站頁面，
+# 改由宜芳日報自己的元件與繪圖程式產生（頭條＋短訊、表格、方角黑線關聯圖、點方塊就地展開）；
+# 資料於開啟頁面時直接讀市場關聯公開站各頁內的 JSON（永遠是最新一版），讀不到時顯示原站連結。
 REL_URL = "https://iriswen518-alt.github.io/market-map/"
 REL = (
-    f'<section id="rel"><h2>Relation Maps</h2>'
-    f'<iframe class="rel" src="{REL_URL}?paper" title="市場關聯圖" loading="lazy"></iframe>'
-    f'<a class="src" href="{REL_URL}" target="_blank" rel="noopener">Open in a new window 另開視窗</a></section>'
+    '<section id="rel"><h2>Relation Maps</h2>'
+    '<div class="rtabs" id="rmaps"></div><div class="rtabs sm" id="rper"></div><p class="rnote" id="rnote"></p>'
+    '<div class="pts" id="rconcl"></div>'
+    f'<h3>{bi("各市場數據", "Market data")}</h3><div class="tw"><table class="rdata"><thead><tr>'
+    f'<th>{bi("項目", "Item")}</th><th>{bi("說明", "Summary")}</th></tr></thead><tbody id="rdata"></tbody></table></div>'
+    f'<h3>{bi("關聯圖", "Relation map")}</h3><div class="tw rmap"><svg id="rsvg" xmlns="http://www.w3.org/2000/svg"></svg></div>'
+    '<div id="rdetail" hidden></div>'
+    f'<p class="rnote">{bi("紅色＝上漲、綠色＝下跌，顏色越深幅度越大；橘色虛線＝本期與常態關係背離；線越粗＝關係越重要。點方塊看上下游。", "Red = up, green = down; darker = larger move. Dashed orange = the link diverged from the norm this period. Thicker lines = more important links. Click a box to see what drives it and what it affects.")}</p>'
+    f'<a class="src" href="{REL_URL}" target="_blank" rel="noopener">Open the original relation maps 另開原版關聯圖</a></section>'
 )
+REL_CSS = """
+.rtabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 6px}
+.rtabs button{flex:0 0 auto;padding:9px 18px 6px;border:0;border-bottom:3px solid transparent;background:none;color:var(--ink);font:600 15px/1.5 var(--sans);letter-spacing:.06em;cursor:pointer}
+.rtabs button:hover{color:var(--navy)}
+.rtabs button.on{color:var(--navy);border-bottom-color:var(--navy)}
+.rtabs button .zh{display:inline;margin-left:6px;font-size:13px;letter-spacing:0}
+.rtabs.sm button{font-size:14px;padding:6px 14px 4px}
+.rnote{margin:6px 0;font:13px/1.6 var(--sans);color:var(--sub)}
+.rnote .zh{font-size:13px}
+#rconcl .pt{cursor:default}
+table.rdata td{white-space:normal;text-align:left;vertical-align:top}
+table.rdata td:first-child{white-space:nowrap;width:9em}
+table.rdata th{text-align:left}
+.rmap svg{display:block;width:100%;min-width:1100px;height:auto;font-family:var(--sans)}
+.rmap.mob svg{min-width:0}
+.rmap .colhead{font-size:14px;font-weight:700;letter-spacing:.1em;fill:var(--ink)}
+.rmap .bandtxt{font-size:13px;fill:var(--sub);font-weight:600}
+.rmap .band{fill:var(--soft)}
+.rmap .node{cursor:pointer}
+.rmap .node rect{fill:#fff;stroke:var(--ink);stroke-width:1}
+.rmap .node .n1{font-size:14px;font-weight:600;fill:var(--ink)}
+.rmap .node .n2{font-size:12.5px;fill:var(--sub)}
+.rmap .node.up .n2{fill:var(--up)}.rmap .node.dn .n2{fill:var(--dn)}
+.rmap .node.sel rect{stroke:var(--navy);stroke-width:3}
+.rmap .edge path{fill:none;stroke:#bbb;stroke-width:1}
+.rmap .edge.w3 path{stroke:var(--ink);stroke-width:2.2}.rmap .edge.w2 path{stroke:#777;stroke-width:1.4}
+.rmap .edge.div path{stroke:#b36b00;stroke-dasharray:6 4}
+.rmap .edge text{font-size:12px;fill:var(--sub);paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.rmap .edge.w3 text{fill:var(--ink);font-weight:600}.rmap .edge.div text{fill:#b36b00}
+.rmap .dim{opacity:.13}
+.rmap .edge.hi path{stroke:var(--navy);stroke-width:2.4}.rmap .edge.hi text{fill:var(--navy);font-weight:600}
+.rmap.mob .edge text{display:none}.rmap.mob .edge.hi text{display:block}
+#rdetail{background:#fff8dc;padding:14px 16px;margin:10px 0}
+#rdetail h4{margin:0;font:700 22px/1.4 var(--serif)}
+#rdetail h4 .zh{display:inline;margin-left:10px;font-size:15px}
+#rdetail .tag{font:13px/1.6 var(--sans);color:var(--sub);margin-bottom:6px}
+#rdetail p{margin:6px 0 0}
+#rdetail p.zh{margin-top:2px;font-size:15px}
+#rdetail h5{margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--rule);font:700 15px/1.5 var(--sans)}
+#rdetail h5 .zh{display:inline;margin-left:8px;font-size:13px}
+#rdetail .row{padding:6px 0;border-bottom:1px solid var(--line);font:15px/1.6 var(--sans)}
+"""
+REL_JS = r"""(function(){
+const BASE='https://iriswen518-alt.github.io/market-map/';
+const MAPS=[['index.html','Global Markets','全球市場'],['stock.html','Taiwan Stocks','台灣個股'],['industry.html','Taiwan Industries','台灣產業'],['us-stock.html','US Stocks','美國個股'],['us-industry.html','US Industries','美國產業']];
+const $=id=>document.getElementById(id);if(!$('rsvg'))return;
+const svg=$('rsvg'),box=svg.parentNode,cache={};let D=null,Z=null,pk=null,cur=null,P={},BW=184,BH=48,mob=null,mi=0;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tint=t=>esc(t).replace(/([+\-−]\d[\d,.]*(?:%|bp))|((?:貶|升)\d[\d.]*%)/g,(m,a,b)=>{if(!parseFloat((a||b).replace(/[^\d.]/g,'')))return m;const up=a?a[0]==='+':b[0]==='升';return '<span class="'+(up?'pos':'neg')+'">'+m+'</span>'});
+const two=(e,z,f)=>{f=f||tint;return e!=null&&z!=null&&e!==z?'<p>'+f(e)+'</p><p class="zh">'+f(z)+'</p>':'<p class="zh solo">'+f(e!=null?e:z)+'</p>'};
+const inl=(e,z)=>z!=null&&e!==z?esc(e)+'<span class="zh">'+esc(z)+'</span>':esc(e);
+const per=d=>d?d.periods.find(p=>p.key===pk)||d.periods[0]:null;
+const zn=id=>{if(!Z)return null;const n=Z.nodes.find(x=>x.id===id);return n?n.name:null};
+function layoutDesk(){const W=1340,NC=D.cols.length,COLW=W/NC,GAP=84,TOP=100;BW=Math.min(184,COLW-60);BH=48;
+ const cnt=D.cols.map(()=>[0,0]);D.nodes.forEach(n=>cnt[n.col][n.band]++);
+ const maxTop=Math.max(1,...cnt.map(c=>c[0])),maxBot=Math.max(0,...cnt.map(c=>c[1]));
+ const T2=TOP+maxTop*GAP+60,H=maxBot?T2+maxBot*GAP+10:TOP+maxTop*GAP+10,idx=D.cols.map(()=>[0,0]);P={};
+ D.nodes.forEach(n=>{const i=idx[n.col][n.band]++;P[n.id]={x:COLW*n.col+COLW/2,y:(n.band?T2:TOP)+i*GAP+BH/2}});
+ let bg='';if(maxBot)bg+='<rect class="band" x="0" y="'+(T2-44)+'" width="'+W+'" height="'+(H-T2+44)+'"/><text class="bandtxt" x="12" y="'+(T2-22)+'">'+esc(D.bands[1])+'</text>';
+ bg+='<text class="bandtxt" x="12" y="'+(TOP-30)+'">'+esc(D.bands[0])+'</text>';
+ D.cols.forEach((c,i)=>bg+='<text class="colhead" x="'+(COLW*i+COLW/2)+'" y="36" text-anchor="middle">'+esc(String(c).toUpperCase())+'</text>');
+ bg+='<line x1="0" y1="52" x2="'+W+'" y2="52" stroke="#111" stroke-width="1"/>';return[W,H,bg]}
+function layoutMob(){const W=380,XS=[100,280],RG=68,HG=40;BW=164;BH=50;P={};let y=8,bg='';
+ D.cols.forEach((c,ci)=>{bg+='<text class="colhead" x="12" y="'+(y+22)+'">'+esc(String(c).toUpperCase())+'</text>';y+=HG;
+  [0,1].forEach(b=>{const ns=D.nodes.filter(n=>n.col===ci&&n.band===b);if(!ns.length)return;
+   if(b===1){bg+='<text class="bandtxt" x="12" y="'+(y+10)+'">'+esc(D.bands[1])+'</text>';y+=22}
+   ns.forEach((n,i)=>{P[n.id]={x:XS[i%2],y:y+Math.floor(i/2)*RG+BH/2}});y+=Math.ceil(ns.length/2)*RG});y+=14});return[W,y,bg]}
+function path(a,b){const A=P[a],B=P[b],na=D.nodes.find(n=>n.id===a),nb=D.nodes.find(n=>n.id===b);
+ if(!mob){if(na.col===nb.col&&Math.abs(A.x-B.x)<1){
+   if(Math.abs(A.y-B.y)<=85){const d=B.y>A.y?1:-1;return['M'+A.x+','+(A.y+d*BH/2)+' L'+B.x+','+(B.y-d*BH/2),A.x+6,(A.y+B.y)/2+4,'start']}
+   const x=A.x+BW/2,bx=x+46;return['M'+x+','+A.y+' C'+bx+','+A.y+' '+bx+','+B.y+' '+x+','+B.y,bx-8,(A.y+B.y)/2+4,'start']}
+  const r=B.x>A.x,x1=A.x+(r?BW/2:-BW/2),x2=B.x+(r?-BW/2:BW/2),m=(x1+x2)/2;
+  return['M'+x1+','+A.y+' C'+m+','+A.y+' '+m+','+B.y+' '+x2+','+B.y,x2+(r?-8:8),B.y-8,r?'end':'start']}
+ if(Math.abs(A.y-B.y)<2){const r=B.x>A.x,x1=A.x+(r?BW/2:-BW/2),x2=B.x+(r?-BW/2:BW/2);return['M'+x1+','+A.y+' L'+x2+','+B.y,(x1+x2)/2,A.y-6,'middle']}
+ const d=B.y>A.y?1:-1,y1=A.y+d*BH/2,y2=B.y-d*BH/2,dy=Math.max(24,Math.abs(y2-y1)/2)*d;
+ if(Math.abs(A.x-B.x)<1&&Math.abs(B.y-A.y)>80){const sx=A.x<190?-1:1,x=A.x+sx*BW/2,bx=x+sx*14;return['M'+x+','+A.y+' C'+bx+','+A.y+' '+bx+','+B.y+' '+x+','+B.y,bx,(A.y+B.y)/2,sx<0?'start':'end']}
+ return['M'+A.x+','+y1+' C'+A.x+','+(y1+dy)+' '+B.x+','+(y2-dy)+' '+B.x+','+y2,(A.x+B.x)/2,(y1+y2)/2,'middle']}
+function draw(force){const m=box.clientWidth<700;if(m===mob&&!force)return;mob=m;box.classList.toggle('mob',m);
+ const L=m?layoutMob():layoutDesk();svg.setAttribute('viewBox','0 0 '+L[0]+' '+L[1]);
+ let s='<defs>'+[['1','#bbb'],['2','#777'],['3','#111'],['d','#b36b00'],['h','#0b2a4a']].map(k=>'<marker id="rar'+k[0]+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="'+k[1]+'"/></marker>').join('')+'</defs>'+L[2];
+ D.edges.forEach(e=>{if(!P[e.a]||!P[e.b])return;const p=path(e.a,e.b),w=e.w||2;
+  s+='<g class="edge w'+w+'" data-w="'+w+'" data-a="'+esc(e.a)+'" data-b="'+esc(e.b)+'"><path d="'+p[0]+'" marker-end="url(#rar'+w+')"/><text x="'+p[1]+'" y="'+p[2]+'" text-anchor="'+p[3]+'">'+esc(e.label)+'</text></g>'});
+ D.nodes.forEach(n=>{const p=P[n.id];s+='<rect fill="#fff" x="'+(p.x-BW/2)+'" y="'+(p.y-BH/2)+'" width="'+BW+'" height="'+BH+'"/>'});
+ D.nodes.forEach(n=>{const p=P[n.id];s+='<g class="node" data-id="'+esc(n.id)+'"><rect x="'+(p.x-BW/2)+'" y="'+(p.y-BH/2)+'" width="'+BW+'" height="'+BH+'"/><text class="n1" x="'+p.x+'" y="'+(p.y-3)+'" text-anchor="middle">'+esc(n.name)+'</text><text class="n2" x="'+p.x+'" y="'+(p.y+16)+'" text-anchor="middle"></text></g>'});
+ svg.innerHTML=s;paint()}
+function paint(){const p=per(D),vals={};if(!p)return;
+ svg.querySelectorAll('.node').forEach(g=>{const id=g.dataset.id,n=D.nodes.find(x=>x.id===id),t=(p.sub&&p.sub[id]!==undefined)?p.sub[id]:(n.sub||'');
+  g.querySelector('.n2').textContent=t;g.classList.remove('up','dn');
+  const m=String(t).match(/([+\-−]|升|貶)\s*(\d[\d,]*\.?\d*)\s*(%|bp)/);
+  if(!m){const c=(p.cls||{})[id];if(c&&!/持平/.test(t))g.classList.add(c);return}
+  let v=parseFloat(m[2].replace(/,/g,''));if(m[3]==='bp')v=v/10;if(!v)return;const up=m[1]==='+'||m[1]==='升';g.classList.add(up?'up':'dn');vals[id]=[up,v]});
+ const mx=Math.max(0,...Object.values(vals).map(x=>x[1]));
+ svg.querySelectorAll('.node').forEach(g=>{const r=g.querySelector('rect'),x=vals[g.dataset.id];if(!x||!mx){r.style.fill='';return}
+  const a=(.06+.42*Math.min(1,x[1]/mx)).toFixed(2);r.style.fill=x[0]?'rgba(192,0,0,'+a+')':'rgba(0,112,60,'+a+')'});
+ svg.querySelectorAll('.edge').forEach(g=>{const dv=(p.edge||{})[g.dataset.a+'>'+g.dataset.b]==='div';g.classList.toggle('div',dv);
+  g.querySelector('path').setAttribute('marker-end','url(#rar'+(dv?'d':g.dataset.w)+')')})}
+function text(){const p=per(D),z=per(Z);
+ $('rper').innerHTML=D.periods.map(x=>'<button type="button" data-p="'+esc(x.key)+'"'+(x.key===p.key?' class="on"':'')+'>'+esc(x.label)+'</button>').join('');
+ $('rnote').innerHTML=inl(p.note||'',z?z.note:null);
+ $('rconcl').innerHTML=(p.conclusion||[]).map((c,i)=>'<div class="pt">'+two(c,z&&z.conclusion?z.conclusion[i]:null)+'</div>').join('');
+ const sp=s=>{const m=String(s).match(/^([^:：]{1,24})[:：]\s*(.*)$/);return m?[m[1],m[2]]:['',s]};
+ $('rdata').innerHTML=(p.story||[]).map((c,i)=>{const a=sp(c),b=z&&z.story&&z.story[i]!=null?sp(z.story[i]):null;
+  return '<tr><td class="l">'+inl(a[0],b?b[0]:null)+'</td><td class="l">'+tint(a[1])+(b?'<span class="zh">'+tint(b[1])+'</span>':'')+'</td></tr>'}).join('')}
+function show(id){const d=$('rdetail');
+ if(id===null||cur===id){cur=null;svg.querySelectorAll('.dim,.hi,.sel').forEach(x=>x.classList.remove('dim','hi','sel'));
+  svg.querySelectorAll('.edge').forEach(g=>g.querySelector('path').setAttribute('marker-end','url(#rar'+(g.classList.contains('div')?'d':g.dataset.w)+')'));d.hidden=true;return}
+ cur=id;const nb=new Set([id]);
+ svg.querySelectorAll('.edge').forEach(g=>{const on=g.dataset.a===id||g.dataset.b===id;g.classList.toggle('hi',on);g.classList.toggle('dim',!on);
+  g.querySelector('path').setAttribute('marker-end','url(#rar'+(on?'h':(g.classList.contains('div')?'d':g.dataset.w))+')');if(on){nb.add(g.dataset.a);nb.add(g.dataset.b)}});
+ svg.querySelectorAll('.node').forEach(g=>{g.classList.toggle('dim',!nb.has(g.dataset.id));g.classList.toggle('sel',g.dataset.id===id)});
+ const n=D.nodes.find(x=>x.id===id),p=per(D),z=per(Z),zN=Z?Z.nodes.find(x=>x.id===id):null,nm=x=>(D.nodes.find(q=>q.id===x)||{}).name||x;
+ const pts=(p.points&&p.points[id])||n.points||[],zp=z?((z.points&&z.points[id])||(zN?zN.points:[])||[]):[];
+ const W={3:'high',2:'medium',1:'low'},rel=(e,o,arrow)=>{const st=(p.edge||{})[e.a+'>'+e.b];const ze=Z?Z.edges.find(q=>q.a===e.a&&q.b===e.b):null,zo=zn(o);
+  return '<div class="row">'+arrow(esc(nm(o)))+' — '+esc(e.label)+(Z?' · importance '+W[e.w||2]:'')+(st==='div'?' · <span style="color:#b36b00">'+(Z?'diverged this period':'本期背離')+'</span>':'')+(ze&&zo?'<span class="zh">'+esc(zo)+'：'+esc(ze.label)+'</span>':'')+'</div>'};
+ const by=(x,y)=>(y.w||2)-(x.w||2),up=D.edges.filter(e=>e.b===id).sort(by).map(e=>rel(e,e.a,s=>s+' → this')).join(''),dn=D.edges.filter(e=>e.a===id).sort(by).map(e=>rel(e,e.b,s=>'this → '+s)).join('');
+ const sub=(p.sub&&p.sub[id])||n.sub||'';
+ d.innerHTML='<h4>'+inl(n.name,zN?zN.name:null)+'</h4><div class="tag">'+esc(D.cols[n.col])+' · '+esc(D.bands[n.band])+(sub?' · '+tint(sub):'')+' · '+esc(p.label)+'</div>'+
+  pts.map((x,i)=>two(x,Z?zp[i]:null)).join('')+
+  (up?'<h5>'+(Z?'Driven by<span class="zh">從哪裡來</span>':'從哪裡來')+'</h5>'+up:'')+(dn?'<h5>'+(Z?'Affects<span class="zh">影響到誰</span>':'影響到誰')+'</h5>'+dn:'');
+ d.hidden=false}
+async function load(i){mi=i;[...$('rmaps').children].forEach((b,k)=>b.classList.toggle('on',k===i));
+ try{if(!cache[i]){const t=await(await fetch(BASE+MAPS[i][0],{cache:'no-store'})).text(),doc=new DOMParser().parseFromString(t,'text/html'),o={};
+   doc.querySelectorAll('script[type="application/json"]').forEach(s=>{const w=s.closest('[data-lang]'),k=w?w.getAttribute('data-lang'):'zh';try{const j=JSON.parse(s.textContent);if(j&&j.nodes&&!o[k])o[k]=j}catch(e){}});
+   if(!o.zh&&!o.en)throw new Error('no data');cache[i]=o}
+  if(mi!==i)return;const o=cache[i];D=o.en||o.zh;Z=o.en&&o.zh?o.zh:null;if(!per(D)||per(D).key!==pk)pk=D.periods[0].key;cur=null;$('rdetail').hidden=true;text();draw(true)
+ }catch(e){$('rconcl').innerHTML='<div class="pt"><p>The relation map data could not be loaded. Use the link below.</p><p class="zh">關聯圖資料讀取失敗，請用下方連結開啟。</p></div>';$('rdata').innerHTML='';svg.innerHTML=''}}
+$('rmaps').innerHTML=MAPS.map((m,i)=>'<button type="button" data-i="'+i+'">'+m[1]+'<span class="zh">'+m[2]+'</span></button>').join('');
+$('rmaps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(+b.dataset.i)});
+$('rper').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;pk=b.dataset.p;const c=cur;text();paint();if(c){cur=null;show(c)}});
+svg.addEventListener('click',e=>{const g=e.target.closest('.node');if(g){show(g.dataset.id);if(cur)try{$('rdetail').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}}});
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D){const c=cur;draw();if(c&&mob!==null){}}},150)});
+load(0)})();"""
+
 
 REPO = os.environ.get("YIFANG_REPO") or os.path.expanduser("~/yifang-daily")  # GitHub Pages：https://iriswen518-alt.github.io/yifang-daily/
 
