@@ -712,7 +712,7 @@ h1 small{display:block;margin-top:4px;font:400 13px/1.5 var(--sans);letter-spaci
 .qhide{display:none!important}
 main{max-width:1280px;margin:0 auto;padding:0 24px 56px}
 nav{position:sticky;top:var(--hh,96px);z-index:4;display:flex;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:6px}
-nav a{flex:1;text-align:center;padding:10px 0 7px;color:var(--ink);text-decoration:none;font:600 15px/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;border-bottom:3px solid transparent;transition:color .15s,border-color .15s}
+nav a{flex:1;text-align:center;padding:10px 0 7px;color:var(--ink);text-decoration:none;font:700 17px/1.5 var(--serif);letter-spacing:0;border-bottom:3px solid transparent;transition:color .15s,border-color .15s}
 nav a:hover{color:var(--navy)}
 nav a.on{color:var(--navy);border-bottom-color:var(--navy)}
 section{padding:18px 0 10px;scroll-margin-top:calc(var(--hh,96px) + 56px)}
@@ -720,7 +720,7 @@ h2{margin:0 0 12px;font:700 24px/1.4 var(--serif);color:var(--ink)}
 h3{margin:28px 0 6px;padding-bottom:5px;border-bottom:1px solid var(--rule);font:700 17px/1.5 var(--head)}
 .zh{color:var(--sub)}
 span.zh{display:block;font-size:15px;font-weight:400;line-height:1.45}
-h2 span.zh,nav span.zh{display:inline;margin-left:10px;font:400 13px/1.5 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+h2 span.zh,nav span.zh{display:inline;margin-left:10px;font:400 15px/1.5 var(--serif);letter-spacing:0}
 .pts{display:grid;grid-template-columns:1.35fr 1fr;column-gap:32px;margin-bottom:6px}
 .pt{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
 .pt p{margin:0}
@@ -735,7 +735,7 @@ h2 span.zh,nav span.zh{display:inline;margin-left:10px;font:400 13px/1.5 var(--s
 .qa .more ul{margin:0 0 4px;padding-left:1.3em}.qa .more li{font:400 17px/1.7 var(--serif);margin:0 0 4px}
 .must .pt span.t{display:block;font:700 15px/1.5 "Times New Roman",Times,serif;color:var(--sub)}.must .pt span.t+p{font:700 19px/1.45 var(--serif);color:inherit;margin-top:0}
 .qa .more h3,.must .more h3{margin:14px 0 6px;font-size:17px;letter-spacing:0;color:var(--navy);border-bottom:none;border-top:1px solid var(--line);padding:8px 0 0}
-.qa .more h3 span.zh,.must .more h3 span.zh{display:inline;margin-left:8px;font:400 13px/1.5 var(--sans);letter-spacing:.12em}
+.qa .more h3 span.zh,.must .more h3 span.zh{display:inline;margin-left:8px;font:400 15px/1.5 var(--serif);letter-spacing:0}
 .qa .pt:last-child{border-bottom:none}.qa .pt summary::after{content:"Answer 看回答"}.qa .pt[open] summary::after{content:"Close 收合"}
 .pt summary::-webkit-details-marker{display:none}
 .pt summary::after{content:"Read more 展開內文";display:block;margin-top:6px;font:15px/1.5 var(--head);letter-spacing:0;color:var(--navy)}
@@ -759,7 +759,7 @@ tr.b td{font-weight:700;border-top:1px solid var(--rule)}
 .col{padding:0 24px;border-right:1px solid var(--line);min-width:0}
 .col:first-child{padding-left:0}.col:last-child{padding-right:0;border-right:none}
 .col h3{margin:0;padding:6px 0 2px;border-bottom:none;border-top:1px solid var(--rule);font-size:17px;letter-spacing:0;color:var(--navy)}
-.col h3 span.zh{display:inline;margin-left:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.col h3 span.zh{display:inline;margin-left:8px;font:400 15px/1.5 var(--serif);letter-spacing:0}
 #news details{border-bottom:1px solid var(--line);padding:12px 0;transition:background .15s}
 #news details:last-child{border-bottom:none}
 #news summary{display:block;cursor:pointer;list-style:none}
@@ -779,7 +779,7 @@ summary>span:not(.t) .zh{font-family:var(--serif);margin-top:3px}
 iframe.rel{display:block;width:100%;height:calc(100vh - var(--hh,96px) - 150px);min-height:560px;border:0;margin-bottom:8px;background:#fff}
 @media(max-width:760px){.hero{padding:8px 14px 6px}.hero .in{grid-template-columns:1fr;gap:0}h1{font-size:32px}h1 small{margin-top:2px}
 .hero .d{text-align:center;font-size:13px}.hero .d:last-child{justify-content:center;margin-top:4px}.hero .d:last-child .upd{display:none}#q{width:100%}
-main{padding:0 14px 40px}nav span.zh{display:block;margin:0;font-size:13px;letter-spacing:.04em}nav a{font-size:13px;letter-spacing:.04em}
+main{padding:0 14px 40px}nav span.zh{display:block;margin:0;font-size:13px;letter-spacing:.04em}nav a{font-size:15px;letter-spacing:0}
 section{scroll-margin-top:calc(var(--hh,80px) + 70px)}h2{font-size:22px}
 .pts{grid-template-columns:1fr}.pts .pt:first-child{grid-row:auto;border-right:none;padding-right:0;border-bottom:1px solid var(--line)}
 
