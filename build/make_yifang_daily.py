@@ -570,8 +570,8 @@ def build(use_llm=True):
             M.log(f"yifang LLM fail {e}")
     H = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>宜芳日報 {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}</style></head><body>
-<div class="hero"><div class="in"><div class="d">{today:%B} {today.day}, {today.year}</div><h1>Yifang Daily</h1><div class="d">Updated {now:%H:%M}</div></div></div><main>
+<title>Market Daily {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}</style></head><body>
+<div class="hero"><div class="in"><div class="d">{today:%B} {today.day}, {today.year}</div><h1>Market Daily</h1><div class="d">Updated {now:%H:%M}</div></div></div><main>
 <nav><a href="javascript:void(0)" data-t="us" class="on">US Market</a><a href="javascript:void(0)" data-t="tw">Taiwan Market</a><a href="javascript:void(0)" data-t="news">Headlines</a><a href="javascript:void(0)" data-t="rel">Relation Maps</a></nav>
 <section id="us"><h2>US Market</h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
 <section id="tw"><h2>Taiwan Market</h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
