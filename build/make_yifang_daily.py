@@ -519,7 +519,7 @@ h2 span.zh,nav span.zh{display:inline;margin-left:10px;font:400 13px/1.5 var(--s
 .more{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .more p+p{margin-top:4px}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{border-collapse:collapse;width:100%;font:17px/1.6 "Times New Roman",Times,var(--sans);font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font:17px/1.6 var(--serif);font-variant-numeric:tabular-nums}
 th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #e6e6e6}
 th{font-weight:600;font-size:15px;line-height:1.4;color:var(--sub);border-bottom:1px solid var(--rule);vertical-align:bottom}
 td.l,th:first-child{text-align:left}
@@ -686,7 +686,7 @@ REL_CSS = """
 table.rdata td{white-space:normal;text-align:left;vertical-align:top}
 table.rdata td:first-child{white-space:nowrap;width:9em}
 table.rdata th{text-align:left}
-.rmap svg{display:block;width:100%;min-width:1100px;height:auto;font-family:"Times New Roman",Times,var(--sans)}
+.rmap svg{display:block;width:100%;min-width:1100px;height:auto;font-family:var(--serif)}
 .rmap.mob svg{min-width:0}
 .rmap .colhead{font-size:14px;font-weight:700;letter-spacing:.1em;fill:var(--ink)}
 .rmap .bandtxt{font-size:13px;fill:var(--sub);font-weight:600}
@@ -713,7 +713,7 @@ table.rdata th{text-align:left}
 #rdetail p.zh{margin-top:2px;font-size:15px}
 #rdetail h5{margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--rule);font:700 15px/1.5 var(--sans)}
 #rdetail h5 .zh{display:inline;margin-left:8px;font-size:13px}
-#rdetail .row{padding:6px 0;border-bottom:1px solid var(--line);font:15px/1.6 var(--sans)}
+#rdetail .row{padding:6px 0;border-bottom:1px solid var(--line);font:15px/1.6 var(--serif)}
 """
 REL_JS = r"""(function(){
 const BASE='https://iriswen518-alt.github.io/market-map/';
