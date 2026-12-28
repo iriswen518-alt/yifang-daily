@@ -388,7 +388,7 @@ nav a{flex:1;text-align:center;padding:10px 0 7px;color:var(--ink);text-decorati
 nav a:hover{color:var(--navy)}
 nav a.on{color:var(--navy);border-bottom-color:var(--navy)}
 section{padding:18px 0 10px;scroll-margin-top:calc(var(--hh,96px) + 56px)}
-h2{margin:0 0 12px;padding-top:8px;border-top:4px solid var(--rule);font:700 24px/1.4 var(--serif);color:var(--ink)}
+h2{margin:0 0 12px;font:700 24px/1.4 var(--serif);color:var(--ink)}
 h3{margin:28px 0 6px;padding-bottom:5px;border-bottom:1px solid var(--rule);font:700 17px/1.5 var(--sans)}
 .en{color:var(--sub)}
 span.en{display:block;font-size:15px;font-weight:400;line-height:1.45}
@@ -442,7 +442,7 @@ summary>span:not(.t) .en{font-family:var(--serif);margin-top:3px}
 .tts button{flex:1;padding:5px 0;border:1px solid var(--rule);border-radius:2px;background:#fff;color:var(--ink);font:15px/1.6 var(--sans);cursor:pointer}
 .tts button:hover{background:var(--soft)}
 .tts button.on{background:var(--ink);color:#fff}
-iframe.rel{display:block;width:100%;height:calc(100vh - var(--hh,96px) - 150px);min-height:560px;border:1px solid var(--line);margin-bottom:8px;background:#fff}
+iframe.rel{display:block;width:100%;height:calc(100vh - var(--hh,96px) - 150px);min-height:560px;border:0;margin-bottom:8px;background:#fff}
 @media(max-width:760px){.hero{padding:8px 14px 6px}.hero .in{grid-template-columns:1fr;gap:0}h1{font-size:30px}h1 small{margin-top:2px}
 .hero .d{text-align:center;font-size:13px}.hero .d:last-child{text-align:center;display:none}
 main{padding:0 14px 40px}nav span.en{display:block;margin:0;font-size:13px;letter-spacing:.04em}nav a{font-size:15px;letter-spacing:.02em}
@@ -539,7 +539,7 @@ def build(use_llm=True):
 REL_URL = "https://iriswen518-alt.github.io/market-map/"
 REL = (
     f'<section id="rel"><h2>{bi("市場關聯", "Relation Maps")}</h2>'
-    f'<iframe class="rel" src="{REL_URL}" title="市場關聯圖" loading="lazy"></iframe>'
+    f'<iframe class="rel" src="{REL_URL}?paper" title="市場關聯圖" loading="lazy"></iframe>'
     f'<a class="src" href="{REL_URL}" target="_blank" rel="noopener">另開視窗 Open in a new window</a></section>'
 )
 
