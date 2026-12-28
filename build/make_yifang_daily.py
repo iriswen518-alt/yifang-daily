@@ -59,7 +59,8 @@ def bi(zh, en=None):
     # 2026-12-28 用戶「英文為主」「對調」：英文在前當主行，中文小字在後
     # 2026-12-28 晚 用戶「只有market daily 用中英文 並且改成中文為主」：中文當主行，英文小字在後（class="en"）
     # 2026-12-28 夜 用戶「market 也都改為中文」→ 同夜「market daily 恢復英中文版」：恢復中文主行＋英文小字
-    return f'{zh}<span class="en">{html.escape(en)}</span>' if en and en != zh else zh
+    # 2026-12-28 夜 用戶「content should main in English」：內容英文為主行，中文小字在後（class="zh"）；選單只放中文
+    return f'{html.escape(en)}<span class="zh">{zh}</span>' if en and en != zh else zh
 
 
 def th(*pairs):
@@ -265,7 +266,7 @@ def add_products(h, use_llm=True):
     def cell(m):
         v = cache.get(m.group(2))
         td = (
-            f'<td class="l prod">{html.escape(v["zh"])}<span class="en">{html.escape(v["en"])}</span></td>'
+            f'<td class="l prod">{html.escape(v["en"])}<span class="zh">{html.escape(v["zh"])}</span></td>'
             if v
             else '<td class="l prod">－</td>'
         )
@@ -302,7 +303,7 @@ def why_en(h):
         if e:
             h = h.replace(
                 f'<td class="l why">{c}</td>',
-                f'<td class="l why">{c}<span class="en">{html.escape(str(e))}</span></td>',
+                f'<td class="l why">{html.escape(str(e))}<span class="zh">{c}</span></td>',
                 1,
             )
     return h
@@ -377,7 +378,12 @@ def llm_qa(facts):
 - 一律繁體中文、台灣用語；不用「值得注意的是」「關鍵在於」「全面」這類空話；不要重複題目或數據表的句子。
 - 漲跌方向與幅度一律以上列數據為準；數據與標題都沒有的數字（殖利率、匯率、均線、目標價、機率）不要寫，用文字描述方向即可。
 - 深度與寫法比照這個範例（只學寫法，題目與內容要依今天的數據和新聞重寫，不可照抄）：
-{{"q_zh": "黃金自高點跌逾三成，還能當避險資產嗎？", "a_zh": "短期避險效果不佳，立場偏保守。這次地緣事件發生時金價仍下跌，原因是美元與實質利率同時走高；市場可能低估高檔追價的槓桿部位仍在出清，印度黃金貸款市場已出現動盪。", "why": ["升息預期 → 實質利率上升 → 持有不孳息黃金的機會成本提高，資金轉向美元短債。", "美元走強 → 以美元計價的黃金對非美買家變貴 → 實體需求轉弱。", "金價下跌 → 黃金質押貸款擔保不足 → 追繳與賣壓擴大；與過去「戰事起、金價漲」不同，這次股票與黃金同跌。"], "scen": ["基本情境：升息預期消退前金價維持弱勢整理；條件是美元與殖利率維持高檔。", "風險情境：衝突擴大到影響能源供應或聯準會轉向，金價急彈；反之槓桿部位續出清，跌勢會延伸到白銀等貴金屬。"], "i_zh": "黃金維持資產組合中的小比重，不加碼攤平。避險需求改由美元短天期債與現金部位承擔，等美元與殖利率回落再分批回補。", "watch": "美元指數、美債實質利率、黃金ETF持有量變化。"}}"""
+{{"q_zh": "黃金自高點跌逾三成，還能當避險資產嗎？",
+"a_zh": "短期避險效果不佳，立場偏保守。這次地緣事件發生時金價仍下跌，原因是美元與實質利率同時走高；市場可能低估高檔追價的槓桿部位仍在出清，印度黃金貸款市場已出現動盪。",
+"why": ["升息預期 → 實質利率上升 → 持有不孳息黃金的機會成本提高，資金轉向美元短債。", "美元走強 → 以美元計價的黃金對非美買家變貴 → 實體需求轉弱。", "金價下跌 → 黃金質押貸款擔保不足 → 追繳與賣壓擴大；與過去「戰事起、金價漲」不同，這次股票與黃金同跌。"],
+"scen": ["基本情境：升息預期消退前金價維持弱勢整理；條件是美元與殖利率維持高檔。", "風險情境：衝突擴大到影響能源供應或聯準會轉向，金價急彈；反之槓桿部位續出清，跌勢會延伸到白銀等貴金屬。"],
+"i_zh": "黃金維持資產組合中的小比重，不加碼攤平。避險需求改由美元短天期債與現金部位承擔，等美元與殖利率回落再分批回補。",
+"watch": "美元指數、美債實質利率、黃金ETF持有量變化。"}}"""
     nums = lambda t: {n.replace(",", "") for n in re.findall(r"\d[\d,]*\.?\d*", t) if len(n.replace(",", "")) >= 2}
     ok_nums = nums("\n".join(facts) + "\n" + "\n".join(heads)) | {str(dt.date.today().year)}
 
@@ -528,9 +534,9 @@ def must_html(must):
     out = ""
     for i, x in enumerate(must, 1):
         e = lambda k: html.escape(str(x.get(k) or ""))
-        two = lambda k: f"<p>{e(k)}</p>" + (f'<p class="en">{e(k + "_en")}</p>' if x.get(k + "_en") else "")
+        two = lambda k: (f'<p>{e(k + "_en")}</p>' if x.get(k + "_en") else "") + f'<p class="zh{"" if x.get(k + "_en") else " solo"}">{e(k)}</p>'
         more = (two("why") if x.get("why") else "") + (
-            f'<h3>後續觀察<span class="en">What to watch</span></h3>{two("watch")}' if x.get("watch") else ""
+            f'<h3>What to watch<span class="zh">後續觀察</span></h3>{two("watch")}' if x.get("watch") else ""
         )
         head = f'<span class="t"><b>{i}</b></span>{two("t")}'
         out += (
@@ -542,7 +548,7 @@ def must_html(must):
 
 
 def must_section(must):
-    return f'<section id="must"><h2>今日必知<span class="en">Must Know Today</span></h2><div class="pts must">{must_html(must)}</div></section>' if must else ""
+    return f'<section id="must"><h2>Must Know Today<span class="zh">今日必知</span></h2><div class="pts must">{must_html(must)}</div></section>' if must else ""
 
 
 def qa_en(qa):
@@ -579,26 +585,26 @@ def qa_html(qa):
     out = ""
     for x in qa:
         e = lambda k: html.escape(str(x.get(k) or ""))
-        two = lambda k: f"<p>{e(k)}</p>" + (f'<p class="en">{e(k + "_en")}</p>' if x.get(k + "_en") else "")
+        two = lambda k: (f'<p>{e(k + "_en")}</p>' if x.get(k + "_en") else "") + f'<p class="zh{"" if x.get(k + "_en") else " solo"}">{e(k)}</p>'
 
         def ul(k):
             ens = x.get(k + "_en") or []
             return "".join(
-                f"<li>{html.escape(str(v))}"
-                + (f'<span class="en">{html.escape(ens[n])}</span>' if n < len(ens) and ens[n] else "")
+                "<li>"
+                + (f'{html.escape(ens[n])}<span class="zh">{html.escape(str(v))}</span>' if n < len(ens) and ens[n] else html.escape(str(v)))
                 + "</li>"
                 for n, v in enumerate(x.get(k) or [])
             )
 
         more = two("a_zh")
         if x.get("why"):
-            more += f'<h3>原因與傳導<span class="en">Drivers and transmission</span></h3><ul>{ul("why")}</ul>'
+            more += f'<h3>Drivers and transmission<span class="zh">原因與傳導</span></h3><ul>{ul("why")}</ul>'
         if x.get("scen"):
-            more += f'<h3>情境推演<span class="en">Scenarios</span></h3><ul>{ul("scen")}</ul>'
+            more += f'<h3>Scenarios<span class="zh">情境推演</span></h3><ul>{ul("scen")}</ul>'
         if x.get("i_zh"):
-            more += f'<h3>對投資決策的影響<span class="en">Investment impact</span></h3>{two("i_zh")}'
+            more += f'<h3>Investment impact<span class="zh">對投資決策的影響</span></h3>{two("i_zh")}'
         if x.get("watch"):
-            more += f'<h3>後續觀察<span class="en">What to watch</span></h3>{two("watch")}'
+            more += f'<h3>What to watch<span class="zh">後續觀察</span></h3>{two("watch")}'
         out += f'<details class="pt"><summary>{two("q_zh")}</summary><div class="more">{more}</div></details>'
     return out
 
@@ -609,10 +615,12 @@ def points_html(pts):
     out = ""
     for p in pts:
         zh, en = html.escape(p["zh"]), html.escape(p.get("en") or "")
-        head = f"<p>{zh}</p>" + (f'<p class="en">{en}</p>' if en else "")
+        head = (f"<p>{en}</p>" if en else "") + f'<p class="zh{"" if en else " solo"}">{zh}</p>'
         if p.get("zh_more"):
             em = html.escape(str(p.get("en_more") or ""))
-            more = f'<p>{html.escape(str(p["zh_more"]))}</p>' + (f'<p class="en">{em}</p>' if em else "")
+            more = (f"<p>{em}</p>" if em else "") + (
+                f'<p class="zh{"" if em else " solo"}">{html.escape(str(p["zh_more"]))}</p>'
+            )
             out += f'<details class="pt"><summary>{head}</summary><div class="more">{more}</div></details>'
         else:
             out += f'<div class="pt">{head}</div>'
@@ -674,12 +682,11 @@ def news_html(per=5, use_llm=True):
             et, eb = e.get("t"), e.get("b")
             out += (
                 f'<details><summary><span class="t">{w.month}/{w.day} {w:%H:%M}</span><span>'
-                + html.escape(x["title"])
-                + (f'<span class="en">{html.escape(et)}</span>' if et else "")
-                + '</span></summary><div class="nb">'
-                + f'<p>{html.escape(x["body"])}</p>'
-                + (f'<p class="en">{html.escape(eb)}</p>' if eb else "")
-                + f'<a class="src" href="https://news.cnyes.com/news/id/{x["id"]}" target="_blank" rel="noopener">鉅亨網原文 Original article</a></div></details>'
+                + (html.escape(et) if et else "")
+                + f'<span class="zh{"" if et else " solo"}">{html.escape(x["title"])}</span></span></summary><div class="nb">'
+                + (f"<p>{html.escape(eb)}</p>" if eb else "")
+                + f'<p class="zh{"" if eb else " solo"}">{html.escape(x["body"])}</p>'
+                + f'<a class="src" href="https://news.cnyes.com/news/id/{x["id"]}" target="_blank" rel="noopener">Original article 鉅亨網原文</a></div></details>'
             )
         out += "</div>"
     return f'<div class="cols">{out}</div>'
@@ -711,28 +718,28 @@ nav a.on{color:var(--navy);border-bottom-color:var(--navy)}
 section{padding:18px 0 10px;scroll-margin-top:calc(var(--hh,96px) + 56px)}
 h2{margin:0 0 12px;font:700 24px/1.4 var(--serif);color:var(--ink)}
 h3{margin:28px 0 6px;padding-bottom:5px;border-bottom:1px solid var(--rule);font:700 17px/1.5 var(--sans)}
-.en{color:var(--sub)}
-span.en{display:block;font-size:15px;font-weight:400;line-height:1.45}
-h2 span.en,nav span.en{display:inline;margin-left:10px;font:400 13px/1.5 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+.zh{color:var(--sub)}
+span.zh{display:block;font-size:15px;font-weight:400;line-height:1.45}
+h2 span.zh,nav span.zh{display:inline;margin-left:10px;font:400 13px/1.5 var(--sans);letter-spacing:.16em;text-transform:uppercase}
 .pts{display:grid;grid-template-columns:1.35fr 1fr;column-gap:32px;margin-bottom:6px}
 .pt{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
 .pt p{margin:0}
 .pt>p:first-child,.pt summary>p:first-child{font:700 19px/1.45 var(--serif)}
-.pt p.en{font:400 15px/1.55 var(--serif);margin-top:4px}
+.pt p.zh{font:400 15px/1.55 var(--serif);margin-top:4px}
 .pts .pt:first-child{grid-row:1 / span 8;border-bottom:none;border-right:1px solid var(--line);padding-right:32px}
 
-.pts .pt:first-child p.en{font-size:17px}
-.pt .more p{font:400 17px/1.7 var(--serif)}.pt .more p.en{font-size:15px;line-height:1.6}
+.pts .pt:first-child p.zh{font-size:17px}
+.pt .more p{font:400 17px/1.7 var(--serif)}.pt .more p.zh{font-size:15px;line-height:1.6}
 .pts .pt:last-child{border-bottom:none}
 .pt summary{display:block;list-style:none}
 .qa .more ul{margin:0 0 4px;padding-left:1.3em}.qa .more li{font:400 17px/1.7 var(--serif);margin:0 0 4px}
-.must .pt span.t{display:block;font:700 15px/1.5 "Times New Roman",Times,serif;color:var(--sub)}.must .pt span.t+p{font:700 19px/1.45 var(--serif)}
+.must .pt span.t{display:block;font:700 15px/1.5 "Times New Roman",Times,serif;color:var(--sub)}.must .pt span.t+p{font:700 19px/1.45 var(--serif);color:inherit;margin-top:0}
 .qa .more h3,.must .more h3{margin:14px 0 6px;font-size:15px;letter-spacing:.12em;color:var(--navy);border-bottom:none;border-top:1px solid var(--line);padding:8px 0 0}
-.qa .more h3 span.en,.must .more h3 span.en{display:inline;margin-left:8px;font:400 13px/1.5 var(--sans);letter-spacing:.12em}
-.qa .pt:last-child{border-bottom:none}.qa .pt summary::after{content:"看回答 Answer"}.qa .pt[open] summary::after{content:"收合 Close"}
+.qa .more h3 span.zh,.must .more h3 span.zh{display:inline;margin-left:8px;font:400 13px/1.5 var(--sans);letter-spacing:.12em}
+.qa .pt:last-child{border-bottom:none}.qa .pt summary::after{content:"Answer 看回答"}.qa .pt[open] summary::after{content:"Close 收合"}
 .pt summary::-webkit-details-marker{display:none}
-.pt summary::after{content:"展開內文 Read more";display:block;margin-top:6px;font:13px/1.5 var(--sans);letter-spacing:.06em;color:var(--navy)}
-.pt[open] summary::after{content:"收合 Close"}
+.pt summary::after{content:"Read more 展開內文";display:block;margin-top:6px;font:13px/1.5 var(--sans);letter-spacing:.06em;color:var(--navy)}
+.pt[open] summary::after{content:"Close 收合"}
 .pt[open],.pt.on{background:#fff8dc;padding-left:12px;padding-right:12px}
 .more{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .more p+p{margin-top:4px}
@@ -752,14 +759,14 @@ tr.b td{font-weight:700;border-top:1px solid var(--rule)}
 .col{padding:0 24px;border-right:1px solid var(--line);min-width:0}
 .col:first-child{padding-left:0}.col:last-child{padding-right:0;border-right:none}
 .col h3{margin:0;padding:6px 0 2px;border-bottom:none;border-top:1px solid var(--rule);font-size:15px;letter-spacing:.12em;color:var(--navy)}
-.col h3 span.en{display:inline;margin-left:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.col h3 span.zh{display:inline;margin-left:8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
 #news details{border-bottom:1px solid var(--line);padding:12px 0;transition:background .15s}
 #news details:last-child{border-bottom:none}
 #news summary{display:block;cursor:pointer;list-style:none}
 #news summary::-webkit-details-marker{display:none}
 summary .t{display:block;font:13px/1.6 var(--sans);letter-spacing:.04em;color:var(--sub);font-variant-numeric:tabular-nums}
 summary>span:not(.t){display:block;font:700 18px/1.45 var(--serif)}
-summary>span:not(.t) .en{font-family:var(--serif);margin-top:3px}
+summary>span:not(.t) .zh{font-family:var(--serif);margin-top:3px}
 
 #news summary:hover>span:not(.t){color:var(--navy)}
 #news details[open]{background:#fff8dc;padding:12px}
@@ -772,14 +779,14 @@ summary>span:not(.t) .en{font-family:var(--serif);margin-top:3px}
 iframe.rel{display:block;width:100%;height:calc(100vh - var(--hh,96px) - 150px);min-height:560px;border:0;margin-bottom:8px;background:#fff}
 @media(max-width:760px){.hero{padding:8px 14px 6px}.hero .in{grid-template-columns:1fr;gap:0}h1{font-size:32px}h1 small{margin-top:2px}
 .hero .d{text-align:center;font-size:13px}.hero .d:last-child{justify-content:center;margin-top:4px}.hero .d:last-child .upd{display:none}#q{width:100%}
-main{padding:0 14px 40px}nav span.en{display:block;margin:0;font-size:13px;letter-spacing:.04em}nav a{font-size:13px;letter-spacing:.04em}
+main{padding:0 14px 40px}nav span.zh{display:block;margin:0;font-size:13px;letter-spacing:.04em}nav a{font-size:13px;letter-spacing:.04em}
 section{scroll-margin-top:calc(var(--hh,80px) + 70px)}h2{font-size:22px}
 .pts{grid-template-columns:1fr}.pts .pt:first-child{grid-row:auto;border-right:none;padding-right:0;border-bottom:1px solid var(--line)}
 
 .pts .pt[open]:first-child{padding-right:12px}
 .cols{grid-template-columns:1fr}.col,.col:first-child,.col:last-child{padding:0;border-right:none;margin-bottom:18px}}
 
-.en.solo,.pt p.en.solo,.pts .pt:first-child p.en.solo{color:inherit;font:inherit;margin-top:0}
+.zh.solo,.pt p.zh.solo,.pts .pt:first-child p.zh.solo{color:inherit;font:inherit;margin-top:0}
 .mv td.prod{white-space:normal;text-align:left;min-width:11em;font-size:15px;line-height:1.5;font-weight:400}
 .mv th:nth-last-child(2){text-align:left}
 """
@@ -793,7 +800,7 @@ items.forEach(e=>{const ok=!k||e.textContent.toLowerCase().includes(k);e.classLi
 document.querySelectorAll('details.all').forEach(d=>{if(k)d.open=true});
 document.querySelectorAll('main section').forEach(s=>{const its=s.querySelectorAll(SEL);s.classList.toggle('qhide',!!k&&its.length>0&&![...its].some(e=>!e.classList.contains('qhide')))});
 document.querySelectorAll('main section h3').forEach(h=>{let x=h.nextElementSibling,any=false,has=false;while(x&&x.tagName!=='H3'&&x.tagName!=='H2'){const its=x.matches&&x.matches(SEL)?[x]:[...(x.querySelectorAll?x.querySelectorAll(SEL):[])];if(its.length){has=true;if(its.some(e=>!e.classList.contains('qhide')))any=true}x=x.nextElementSibling}h.classList.toggle('qhide',!!k&&has&&!any)});
-n.textContent=k?hit+' 筆':'';}
+n.textContent=k?hit+' found':'';}
 let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(run,150)});
 q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';run()}});
 addEventListener('resize',()=>{const h=document.querySelector('.hero');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')});})();"""
@@ -813,18 +820,18 @@ function say(list,mark){const busy=S.speaking||S.pending;S.cancel();clr();list=l
 const go=()=>{Q=list.map((x,i)=>{const u=new SpeechSynthesisUtterance(x[0]);u.lang=x[1];u.rate=x[1]==='en-US'?0.9:1;
 if(i===list.length-1)u.onend=()=>{if(mark)mark.classList.remove('on')};return u});S.resume();Q.forEach(u=>S.speak(u))};
 if(busy)setTimeout(go,120);else go()}
-function txt(d){const s=d.querySelector('summary>span:not(.t)');const e1=s.querySelector('.en');
-const zt=Array.from(s.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('');
-const eb=d.querySelector('.nb p.en'),zb=d.querySelector('.nb p:not(.en)');
-return{zh:[zt,zb?zb.textContent:''].filter(Boolean).join('。'),en:[e1?e1.textContent:'',eb?eb.textContent:''].filter(Boolean).join('. ')}}
+function txt(d){const s=d.querySelector('summary>span:not(.t)');const z=s.querySelector('.zh');
+const et=Array.from(s.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('');
+const zb=d.querySelector('.nb p.zh'),eb=d.querySelector('.nb p:not(.zh)');
+return{zh:[z?z.textContent:'',zb?zb.textContent:''].filter(Boolean).join('。'),en:[et,eb?eb.textContent:''].filter(Boolean).join('. ')}}
 document.querySelectorAll('#news details').forEach(d=>{const nb=d.querySelector('.nb');const bar=document.createElement('div');bar.className='tts';
-bar.innerHTML='<button type="button" data-l="zh">中文朗讀</button><button type="button" data-l="en">英文朗讀</button><button type="button" data-l="stop">停止朗讀</button>';
+bar.innerHTML='<button type="button" data-l="en">Read English</button><button type="button" data-l="zh">Read Chinese</button><button type="button" data-l="stop">Stop</button>';
 nb.insertBefore(bar,nb.firstChild);
 bar.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const t=txt(d);
 if(b.dataset.l==='stop'){S.cancel();clr()}else if(b.dataset.l==='zh')say([[t.zh,'zh-TW']],b);else say([[t.en,'en-US']],b)});
 d.querySelector('summary').addEventListener('click',()=>{if(!d.open){document.querySelectorAll('details[open]').forEach(o=>{if(o!==d)o.open=false});
-const t=txt(d);say([[t.zh,'zh-TW'],[t.en,'en-US']])}else{S.cancel();clr()}})});
-function ptx(p){const g=q=>Array.from(p.querySelectorAll(q)).map(x=>x.textContent).join(' ');return[[g('p:not(.en)'),'zh-TW'],[g('p.en'),'en-US']]}
+const t=txt(d);say([[t.en,'en-US'],[t.zh,'zh-TW']])}else{S.cancel();clr()}})});
+function ptx(p){const g=q=>Array.from(p.querySelectorAll(q)).map(x=>x.textContent).join(' ');return[[g('p:not(.zh)'),'en-US'],[g('p.zh'),'zh-TW']]}
 document.querySelectorAll('.pt').forEach(p=>{if(p.tagName==='DETAILS'){p.querySelector('summary').addEventListener('click',()=>{if(!p.open){document.querySelectorAll('details[open]').forEach(o=>{if(o!==p)o.open=false});say(ptx(p))}
 else{S.cancel();clr()}})}
 else p.addEventListener('click',()=>{if(p.classList.contains('on')){S.cancel();clr();return}say(ptx(p),p)})});
@@ -871,18 +878,18 @@ def build(use_llm=True):
     us_on = "" if must else ' class="on"'
     qa_nav = '<a href="javascript:void(0)" data-t="qa">關鍵議題</a>' if qa else ""
     qa_sec = (
-        f'<section id="qa"><h2>關鍵議題問答<span class="en">Key Issues Q&amp;A</span></h2><div class="qa">{qa_html(qa)}</div></section>' if qa else ""
+        f'<section id="qa"><h2>Key Issues Q&amp;A<span class="zh">關鍵議題問答</span></h2><div class="qa">{qa_html(qa)}</div></section>' if qa else ""
     )
     H = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market Daily {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}</style></head><body>
-<div class="hero"><div class="in"><div class="d">{today.year}年{today.month}月{today.day}日</div><h1>Market Daily</h1><div class="d"><span class="upd">更新 {now:%H:%M}</span>{SEARCH_HTML}</div></div></div><main>
+<div class="hero"><div class="in"><div class="d">{today:%B} {today.day}, {today.year}</div><h1>Market Daily</h1><div class="d"><span class="upd">Updated {now:%H:%M}</span>{SEARCH_HTML}</div></div></div><main>
 <nav>{must_nav}<a href="javascript:void(0)" data-t="us"{us_on}>美股市場</a><a href="javascript:void(0)" data-t="tw">台股市場</a>{qa_nav}<a href="javascript:void(0)" data-t="news">新聞頭條</a><a href="javascript:void(0)" data-t="rel">市場關聯</a></nav>
 {must_section(must)}
-<section id="us"><h2>美股市場<span class="en">US Market</span></h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
-<section id="tw"><h2>台股市場<span class="en">Taiwan Market</span></h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
+<section id="us"><h2>US Market<span class="zh">美股市場</span></h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
+<section id="tw"><h2>Taiwan Market<span class="zh">台股市場</span></h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
 {qa_sec}
-<section id="news"><h2>新聞頭條<span class="en">Headlines</span></h2>{news_html(use_llm=use_llm)}</section>
+<section id="news"><h2>Headlines<span class="zh">新聞頭條</span></h2>{news_html(use_llm=use_llm)}</section>
 {REL}
 </main><script>{JS}</script><script>{SEARCH_JS}</script><script>{REL_JS}</script></body></html>"""
     os.makedirs(M.OUTDIR, exist_ok=True)
@@ -909,7 +916,7 @@ def build(use_llm=True):
 # 資料於開啟頁面時直接讀市場關聯公開站各頁內的 JSON（永遠是最新一版），讀不到時顯示原站連結。
 REL_URL = "https://iriswen518-alt.github.io/market-map/"
 REL = (
-    '<section id="rel"><h2>市場關聯<span class="en">Relation Maps</span></h2>'
+    '<section id="rel"><h2>Relation Maps</h2>'
     '<div class="rtabs" id="rmaps"></div><div class="rtabs sm" id="rper"></div><p class="rnote" id="rnote"></p>'
     '<div class="pts" id="rconcl"></div>'
     f'<h3>{bi("各市場數據", "Market data")}</h3><div class="tw"><table class="rdata"><thead><tr>'
@@ -917,17 +924,17 @@ REL = (
     f'<h3>{bi("關聯圖", "Relation map")}</h3><div class="tw rmap"><svg id="rsvg" xmlns="http://www.w3.org/2000/svg"></svg></div>'
     '<div id="rdetail" hidden></div>'
     f'<p class="rnote">{bi("紅色＝上漲、綠色＝下跌，顏色越深幅度越大；橘色虛線＝本期與常態關係背離；線越粗＝關係越重要。點方塊看上下游。", "Red = up, green = down; darker = larger move. Dashed orange = the link diverged from the norm this period. Thicker lines = more important links. Click a box to see what drives it and what it affects.")}</p>'
-    f'<a class="src" href="{REL_URL}" target="_blank" rel="noopener">另開原版關聯圖 Open the original relation maps</a></section>'
+    f'<a class="src" href="{REL_URL}" target="_blank" rel="noopener">Open the original relation maps 另開原版關聯圖</a></section>'
 )
 REL_CSS = """
 .rtabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 6px}
 .rtabs button{flex:0 0 auto;padding:9px 18px 6px;border:0;border-bottom:3px solid transparent;background:none;color:var(--ink);font:600 15px/1.5 var(--sans);letter-spacing:.06em;cursor:pointer}
 .rtabs button:hover{color:var(--navy)}
 .rtabs button.on{color:var(--navy);border-bottom-color:var(--navy)}
-.rtabs button .en{display:inline;margin-left:6px;font-size:13px;letter-spacing:0}
+.rtabs button .zh{display:inline;margin-left:6px;font-size:13px;letter-spacing:0}
 .rtabs.sm button{font-size:14px;padding:6px 14px 4px}
 .rnote{margin:6px 0;font:13px/1.6 var(--sans);color:var(--sub)}
-.rnote .en{font-size:13px}
+.rnote .zh{font-size:13px}
 #rconcl .pt{cursor:default}
 table.rdata td{white-space:normal;text-align:left;vertical-align:top}
 table.rdata td:first-child{white-space:nowrap;width:9em}
@@ -953,12 +960,12 @@ table.rdata th{text-align:left}
 .rmap.mob .edge text{display:none}.rmap.mob .edge.hi text{display:block}
 #rdetail{background:#fff8dc;padding:14px 16px;margin:10px 0}
 #rdetail h4{margin:0;font:700 22px/1.4 var(--serif)}
-#rdetail h4 .en{display:inline;margin-left:10px;font-size:15px}
+#rdetail h4 .zh{display:inline;margin-left:10px;font-size:15px}
 #rdetail .tag{font:13px/1.6 var(--sans);color:var(--sub);margin-bottom:6px}
 #rdetail p{margin:6px 0 0}
-#rdetail p.en{margin-top:2px;font-size:15px}
+#rdetail p.zh{margin-top:2px;font-size:15px}
 #rdetail h5{margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--rule);font:700 15px/1.5 var(--sans)}
-#rdetail h5 .en{display:inline;margin-left:8px;font-size:13px}
+#rdetail h5 .zh{display:inline;margin-left:8px;font-size:13px}
 #rdetail .row{padding:6px 0;border-bottom:1px solid var(--line);font:15px/1.6 var(--serif)}
 """
 REL_JS = r"""(function(){
@@ -968,8 +975,8 @@ const $=id=>document.getElementById(id);if(!$('rsvg'))return;
 const svg=$('rsvg'),box=svg.parentNode,cache={};let D=null,Z=null,pk=null,cur=null,P={},BW=184,BH=48,mob=null,mi=0;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tint=t=>esc(t).replace(/([+\-−]\d[\d,.]*(?:%|bp))|((?:貶|升)\d[\d.]*%)/g,(m,a,b)=>{if(!parseFloat((a||b).replace(/[^\d.]/g,'')))return m;const up=a?a[0]==='+':b[0]==='升';return '<span class="'+(up?'pos':'neg')+'">'+m+'</span>'});
-const two=(e,z,f)=>{f=f||tint;return e!=null&&z!=null&&e!==z?'<p>'+f(e)+'</p><p class="en">'+f(z)+'</p>':'<p>'+f(e!=null?e:z)+'</p>'};
-const inl=(e,z)=>z!=null&&e!==z?esc(e)+'<span class="en">'+esc(z)+'</span>':esc(e);
+const two=(e,z,f)=>{f=f||tint;return e!=null&&z!=null&&e!==z?'<p>'+f(e)+'</p><p class="zh">'+f(z)+'</p>':'<p class="zh solo">'+f(e!=null?e:z)+'</p>'};
+const inl=(e,z)=>z!=null&&e!==z?esc(e)+'<span class="zh">'+esc(z)+'</span>':esc(e);
 const per=d=>d?d.periods.find(p=>p.key===pk)||d.periods[0]:null;
 const zn=id=>{if(!Z)return null;const n=Z.nodes.find(x=>x.id===id);return n?n.name:null};
 function layoutDesk(){const W=1340,NC=D.cols.length,COLW=W/NC,GAP=84,TOP=100;BW=Math.min(184,COLW-60);BH=48;
@@ -1021,7 +1028,7 @@ function text(){const p=per(D),z=per(Z);
  $('rconcl').innerHTML=(p.conclusion||[]).map((c,i)=>'<div class="pt">'+two(c,z&&z.conclusion?z.conclusion[i]:null)+'</div>').join('');
  const sp=s=>{const m=String(s).match(/^([^:：]{1,24})[:：]\s*(.*)$/);return m?[m[1],m[2]]:['',s]};
  $('rdata').innerHTML=(p.story||[]).map((c,i)=>{const a=sp(c),b=z&&z.story&&z.story[i]!=null?sp(z.story[i]):null;
-  return '<tr><td class="l">'+inl(a[0],b?b[0]:null)+'</td><td class="l">'+tint(a[1])+(b?'<span class="en">'+tint(b[1])+'</span>':'')+'</td></tr>'}).join('')}
+  return '<tr><td class="l">'+inl(a[0],b?b[0]:null)+'</td><td class="l">'+tint(a[1])+(b?'<span class="zh">'+tint(b[1])+'</span>':'')+'</td></tr>'}).join('')}
 function show(id){const d=$('rdetail');
  if(id===null||cur===id){cur=null;svg.querySelectorAll('.dim,.hi,.sel').forEach(x=>x.classList.remove('dim','hi','sel'));
   svg.querySelectorAll('.edge').forEach(g=>g.querySelector('path').setAttribute('marker-end','url(#rar'+(g.classList.contains('div')?'d':g.dataset.w)+')'));d.hidden=true;return}
@@ -1031,21 +1038,21 @@ function show(id){const d=$('rdetail');
  svg.querySelectorAll('.node').forEach(g=>{g.classList.toggle('dim',!nb.has(g.dataset.id));g.classList.toggle('sel',g.dataset.id===id)});
  const n=D.nodes.find(x=>x.id===id),p=per(D),z=per(Z),zN=Z?Z.nodes.find(x=>x.id===id):null,nm=x=>(D.nodes.find(q=>q.id===x)||{}).name||x;
  const pts=(p.points&&p.points[id])||n.points||[],zp=z?((z.points&&z.points[id])||(zN?zN.points:[])||[]):[];
- const W={3:'高',2:'中',1:'低'},rel=(e,o,arrow)=>{const st=(p.edge||{})[e.a+'>'+e.b];const ze=Z?Z.edges.find(q=>q.a===e.a&&q.b===e.b):null,zo=zn(o);
-  return '<div class="row">'+arrow(esc(nm(o)))+' — '+esc(e.label)+' · 重要度 '+W[e.w||2]+(st==='div'?' · <span style="color:#b36b00">本期背離</span>':'')+(ze&&zo?'<span class="en">'+esc(zo)+': '+esc(ze.label)+'</span>':'')+'</div>'};
+ const W={3:'high',2:'medium',1:'low'},rel=(e,o,arrow)=>{const st=(p.edge||{})[e.a+'>'+e.b];const ze=Z?Z.edges.find(q=>q.a===e.a&&q.b===e.b):null,zo=zn(o);
+  return '<div class="row">'+arrow(esc(nm(o)))+' — '+esc(e.label)+(Z?' · importance '+W[e.w||2]:'')+(st==='div'?' · <span style="color:#b36b00">'+(Z?'diverged this period':'本期背離')+'</span>':'')+(ze&&zo?'<span class="zh">'+esc(zo)+'：'+esc(ze.label)+'</span>':'')+'</div>'};
  const by=(x,y)=>(y.w||2)-(x.w||2),up=D.edges.filter(e=>e.b===id).sort(by).map(e=>rel(e,e.a,s=>s+' → this')).join(''),dn=D.edges.filter(e=>e.a===id).sort(by).map(e=>rel(e,e.b,s=>'this → '+s)).join('');
  const sub=(p.sub&&p.sub[id])||n.sub||'';
  d.innerHTML='<h4>'+inl(n.name,zN?zN.name:null)+'</h4><div class="tag">'+esc(D.cols[n.col])+' · '+esc(D.bands[n.band])+(sub?' · '+tint(sub):'')+' · '+esc(p.label)+'</div>'+
   pts.map((x,i)=>two(x,Z?zp[i]:null)).join('')+
-  (up?'<h5>'+('從哪裡來'+(Z?'<span class="en">Driven by</span>':''))+'</h5>'+up:'')+(dn?'<h5>'+('影響到誰'+(Z?'<span class="en">Affects</span>':''))+'</h5>'+dn:'');
+  (up?'<h5>'+(Z?'Driven by<span class="zh">從哪裡來</span>':'從哪裡來')+'</h5>'+up:'')+(dn?'<h5>'+(Z?'Affects<span class="zh">影響到誰</span>':'影響到誰')+'</h5>'+dn:'');
  d.hidden=false}
 async function load(i){mi=i;[...$('rmaps').children].forEach((b,k)=>b.classList.toggle('on',k===i));
  try{if(!cache[i]){const t=await(await fetch(BASE+MAPS[i][0],{cache:'no-store'})).text(),doc=new DOMParser().parseFromString(t,'text/html'),o={};
    doc.querySelectorAll('script[type="application/json"]').forEach(s=>{const w=s.closest('[data-lang]'),k=w?w.getAttribute('data-lang'):'zh';try{const j=JSON.parse(s.textContent);if(j&&j.nodes&&!o[k])o[k]=j}catch(e){}});
    if(!o.zh&&!o.en)throw new Error('no data');cache[i]=o}
-  if(mi!==i)return;const o=cache[i];D=o.zh||o.en;Z=o.en&&o.zh?o.en:null;if(!per(D)||per(D).key!==pk)pk=D.periods[0].key;cur=null;$('rdetail').hidden=true;text();draw(true)
- }catch(e){$('rconcl').innerHTML='<div class="pt"><p>關聯圖資料讀取失敗，請用下方連結開啟。</p><p class="en">The relation map data could not be loaded. Use the link below.</p></div>';$('rdata').innerHTML='';svg.innerHTML=''}}
-$('rmaps').innerHTML=MAPS.map((m,i)=>'<button type="button" data-i="'+i+'">'+m[2]+'<span class="en">'+m[1]+'</span></button>').join('');
+  if(mi!==i)return;const o=cache[i];D=o.en||o.zh;Z=o.en&&o.zh?o.zh:null;if(!per(D)||per(D).key!==pk)pk=D.periods[0].key;cur=null;$('rdetail').hidden=true;text();draw(true)
+ }catch(e){$('rconcl').innerHTML='<div class="pt"><p>The relation map data could not be loaded. Use the link below.</p><p class="zh">關聯圖資料讀取失敗，請用下方連結開啟。</p></div>';$('rdata').innerHTML='';svg.innerHTML=''}}
+$('rmaps').innerHTML=MAPS.map((m,i)=>'<button type="button" data-i="'+i+'">'+m[1]+'<span class="zh">'+m[2]+'</span></button>').join('');
 $('rmaps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(+b.dataset.i)});
 $('rper').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;pk=b.dataset.p;const c=cur;text();paint();if(c){cur=null;show(c)}});
 svg.addEventListener('click',e=>{const g=e.target.closest('.node');if(g){show(g.dataset.id);if(cur)try{$('rdetail').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}}});
