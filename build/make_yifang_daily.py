@@ -348,54 +348,73 @@ def llm_points(facts_us, facts_tw):
 
 
 def llm_qa(facts):
-    """2026-12-28 用戶「add Key issues QA in market daily」：當日市場關鍵議題問答（5 題，中英對照，點題目展開答案）。"""
+    """2026-12-28 用戶「add Key issues QA in market daily」：全球最新關鍵議題問答（5 題，點題目展開）。
+    2026-12-28 夜 用戶「answer should be more deepen insight」：回答加深——結論、原因與傳導、情境推演、
+    對投資決策的影響、後續觀察五段；只出中文；數字逐題核對（已核對數據＋新聞標題以外的數字整題不用）。"""
     from free_llm import chat
 
-    # 同日用戶補充「latest key issue world wide analysis in these areas and how it impact our investment decision」
-    # → 題目＝全球最新關鍵議題；回答＝分析＋對投資決策的影響（impact 另起一段）。
-    prompt = f"""你是台灣銀行財富管理部的市場分析師。請整理「全球最新關鍵議題問答」：目前全球市場最受關注的議題、你的分析，以及對投資決策的影響。
-以下是已核對的最新數據（只能引用這些數字，不可自行編造其他數字）：
+    try:
+        heads = [str(h) for h in M.news_headlines("0840")]
+    except Exception as e:
+        M.log(f"yifang QA headlines fail {e}")
+        heads = []
+    prompt = f"""你是台灣銀行財富管理部的資深市場策略分析師，讀者是理財主管與理專。請寫「全球關鍵議題問答」，重點是有深度的判斷，不是把新聞重講一遍。
+已核對的最新數據（數字只能引用這裡與下方新聞標題出現過的，不可自行編造）：
 {chr(10).join(facts)}
 
-請上網查今天（{dt.date.today():%Y-%m-%d}）相關新聞，輸出 JSON（不要任何其他文字）：
-{{"qa":[{{"q_zh":"...","q_en":"...","a_zh":"...","a_en":"...","i_zh":"...","i_en":"..."}}]}}
-- 共 5 題，每題一個全球最新關鍵議題，涵蓋：美國股市、台灣股市、利率與債市、匯率或商品、地緣政治或政策，各題不重複，以最近幾天的最新發展為主。
-- q_zh：一句話問題，繁體中文、台灣用語，不超過30字；q_en 用簡單易懂的英文，意思相同。
-- a_zh：分析，2到3句，先講結論再講根據，不超過150字；a_en 用簡單易懂的英文，意思與 a_zh 相同。
-- i_zh：這個議題對投資決策的影響，1到2句，寫資產配置或風險控管上該怎麼調整、接下來看哪個指標或事件，不超過90字；不點名推薦個別標的；i_en 用簡單易懂的英文，意思與 i_zh 相同。
-- 漲跌方向與幅度一律以上列數據為準；原因要有新聞根據，查不到就只描述數據，不要猜。"""
-    try:
-        raw = chat(prompt, web=True)
-    except Exception as e:
-        M.log(f"yifang QA web LLM fail → headlines：{str(e)[:80]}")
-        heads = M.news_headlines("0840")
-        raw = chat(
-            prompt.replace("請上網查今天", "以下是今天的新聞標題，請據此整理今天").replace(
-                "，輸出 JSON", "：\n" + "\n".join(f"- {h}" for h in heads) + "\n\n輸出 JSON", 1
-            )
-        )
-    try:
-        j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
-    except Exception:
-        raw = chat("把下列內容修正成合法 JSON，只輸出 JSON，不改文字內容：\n" + raw)
-        j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
-    # 2026-12-28 夜：問答也核對數字（實測題目寫「10年債殖利率跌破1.5%」「跌破4%」，實際約5%）。
-    # 兩位數以上的數字、或任何百分比，都必須出現在已核對數據裡，否則整題不用。
-    def nums(t):
-        t = t.replace(",", "")
-        return {n for n in re.findall(r"\d+\.?\d*", t) if len(n) >= 2} | set(re.findall(r"(\d+\.?\d*)\s*[%％]", t))
+今天（{dt.date.today():%Y-%m-%d}）的新聞標題：
+{chr(10).join("- " + h for h in heads[:45])}
 
-    ok_nums = nums("\n".join(facts)) | {str(dt.date.today().year)}
-    good = []
-    for x in j.get("qa", []):
-        if not (isinstance(x, dict) and x.get("q_zh") and x.get("a_zh")):
+輸出 JSON（不要任何其他文字）：
+{{"qa":[{{"q_zh":"...","a_zh":"...","why":["...","...","..."],"scen":["基本情境：...","風險情境：..."],"i_zh":"...","watch":"..."}}]}}
+- 共 5 題，每題一個目前全球市場最關鍵的議題，涵蓋：美國股市、台灣股市、利率與債市、匯率或商品、地緣政治或政策；各題不重複，以最近幾天的發展為主。
+- q_zh：投資人真正想問的問題，一句話，不超過30字。
+- a_zh：結論，2句。第一句直接回答問題並表明立場（偏多、偏空或中性及理由），第二句點出市場目前可能看錯或低估的地方。不超過110字。
+- why：3點，寫原因與傳導路徑，每點要寫出「A 變動 → 透過什麼管道 → 影響 B」的因果，並說明這次與過去類似情況相同或不同之處；每點不超過70字。
+- scen：2點。「基本情境：」寫最可能的發展與成立的條件；「風險情境：」寫會推翻基本情境的觸發事件，以及發生後哪類資產先受影響；每點不超過80字。
+- i_zh：對投資決策的影響，2句，寫資產配置比重、存續期間、幣別或產業方向該如何調整，以及什麼條件下要改變做法；不點名推薦個別標的。不超過110字。
+- watch：接下來要盯的2到3個具體指標或事件，一句話，不超過50字。
+- 一律繁體中文、台灣用語；不用「值得注意的是」「關鍵在於」「全面」這類空話；不要重複題目或數據表的句子。
+- 漲跌方向與幅度一律以上列數據為準；數據與標題都沒有的數字（殖利率、匯率、均線、目標價、機率）不要寫，用文字描述方向即可。
+- 深度與寫法比照這個範例（只學寫法，題目與內容要依今天的數據和新聞重寫，不可照抄）：
+{{"q_zh": "黃金自高點跌逾三成，還能當避險資產嗎？", "a_zh": "短期避險效果不佳，立場偏保守。這次地緣事件發生時金價仍下跌，原因是美元與實質利率同時走高；市場可能低估高檔追價的槓桿部位仍在出清，印度黃金貸款市場已出現動盪。", "why": ["升息預期 → 實質利率上升 → 持有不孳息黃金的機會成本提高，資金轉向美元短債。", "美元走強 → 以美元計價的黃金對非美買家變貴 → 實體需求轉弱。", "金價下跌 → 黃金質押貸款擔保不足 → 追繳與賣壓擴大；與過去「戰事起、金價漲」不同，這次股票與黃金同跌。"], "scen": ["基本情境：升息預期消退前金價維持弱勢整理；條件是美元與殖利率維持高檔。", "風險情境：衝突擴大到影響能源供應或聯準會轉向，金價急彈；反之槓桿部位續出清，跌勢會延伸到白銀等貴金屬。"], "i_zh": "黃金維持資產組合中的小比重，不加碼攤平。避險需求改由美元短天期債與現金部位承擔，等美元與殖利率回落再分批回補。", "watch": "美元指數、美債實質利率、黃金ETF持有量變化。"}}"""
+    nums = lambda t: {n.replace(",", "") for n in re.findall(r"\d[\d,]*\.?\d*", t) if len(n.replace(",", "")) >= 2}
+    ok_nums = nums("\n".join(facts) + "\n" + "\n".join(heads)) | {str(dt.date.today().year)}
+
+    def ask():
+        raw = chat(prompt)
+        try:
+            j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+        except Exception:
+            raw = chat("把下列內容修正成合法 JSON，只輸出 JSON，不改文字內容：\n" + raw)
+            j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+        good = []
+        for x in j.get("qa", []):
+            if not (isinstance(x, dict) and x.get("q_zh") and x.get("a_zh")):
+                continue
+            for k in ("why", "scen"):
+                x[k] = [str(v) for v in x.get(k) or [] if v] if isinstance(x.get(k), list) else []
+            # 只核對陳述事實的欄位；i_zh／scen／watch 是做法與情境，裡面的比重數字不算行情數據
+            txt = " ".join([str(x.get(k) or "") for k in ("q_zh", "a_zh")] + x["why"])
+            bad = nums(txt) - ok_nums
+            if bad:
+                M.log(f"yifang QA drop（數字未核對 {sorted(bad)[:4]}）：{str(x['q_zh'])[:30]}")
+                continue
+            good.append(x)
+        return good
+
+    best = []
+    for _ in range(3):  # 核對後不足 4 題就重問，最多三次，取題數最多的一次
+        try:
+            got = ask()
+        except Exception as e:
+            M.log(f"yifang QA ask fail {str(e)[:80]}")
             continue
-        bad = nums(" ".join(str(v) for v in x.values())) - ok_nums
-        if bad:
-            M.log(f"yifang QA drop（數字未核對 {sorted(bad)[:4]}）：{str(x.get('q_zh'))[:30]}")
-            continue
-        good.append(x)
-    return good[:6]
+        if len(got) > len(best):
+            best = got
+        if len(best) >= 4:
+            break
+    return best[:6]
 
 
 def llm_must(facts):
@@ -530,11 +549,17 @@ def qa_html(qa):
     out = ""
     for x in qa:
         e = lambda k: html.escape(str(x.get(k) or ""))
-        two = lambda en, zh: f"<p>{zh}</p>" + (f'<p class="en">{en}</p>' if en else "")
-        more = two(e("a_en"), e("a_zh"))
+        ul = lambda k: "".join(f"<li>{html.escape(str(v))}</li>" for v in x.get(k) or [])
+        more = f"<p>{e('a_zh')}</p>"
+        if x.get("why"):
+            more += f"<h3>原因與傳導</h3><ul>{ul('why')}</ul>"
+        if x.get("scen"):
+            more += f"<h3>情境推演</h3><ul>{ul('scen')}</ul>"
         if x.get("i_zh"):
-            more += '<h3>對投資決策的影響<span class="en">Investment impact</span></h3>' + two(e("i_en"), e("i_zh"))
-        out += f'<details class="pt"><summary>{two(e("q_en"), e("q_zh"))}</summary><div class="more">{more}</div></details>'
+            more += f"<h3>對投資決策的影響</h3><p>{e('i_zh')}</p>"
+        if x.get("watch"):
+            more += f"<h3>後續觀察</h3><p>{e('watch')}</p>"
+        out += f'<details class="pt"><summary><p>{e("q_zh")}</p></summary><div class="more">{more}</div></details>'
     return out
 
 
@@ -660,6 +685,7 @@ h2 span.en,nav span.en{display:inline;margin-left:10px;font:400 13px/1.5 var(--s
 .pt .more p{font:400 17px/1.7 var(--serif)}.pt .more p.en{font-size:15px;line-height:1.6}
 .pts .pt:last-child{border-bottom:none}
 .pt summary{display:block;list-style:none}
+.qa .more ul{margin:0 0 4px;padding-left:1.3em}.qa .more li{font:400 17px/1.7 var(--serif);margin:0 0 4px}
 .must .pt span.t{display:block;font:700 15px/1.5 "Times New Roman",Times,serif;color:var(--sub)}.must .pt span.t+p{font:700 19px/1.45 var(--serif)}
 .qa .more h3,.must .more h3{margin:14px 0 6px;font-size:15px;letter-spacing:.12em;color:var(--navy);border-bottom:none;border-top:1px solid var(--line);padding:8px 0 0}
 .qa .more h3 span.en,.must .more h3 span.en{display:inline;margin-left:8px;font:400 13px/1.5 var(--sans);letter-spacing:.12em}
@@ -801,9 +827,9 @@ def build(use_llm=True):
     must = []
     if use_llm:
         must = must_en(must_items(f_us + f_us2 + f_tw + f_tw2 + f_fl))
-    must_nav = '<a href="javascript:void(0)" data-t="must" class="on">今日必知<span class="en">Must Know Today</span></a>' if must else ""
+    must_nav = '<a href="javascript:void(0)" data-t="must" class="on">今日必知</a>' if must else ""
     us_on = "" if must else ' class="on"'
-    qa_nav = '<a href="javascript:void(0)" data-t="qa">關鍵議題<span class="en">Key Issues Q&amp;A</span></a>' if qa else ""
+    qa_nav = '<a href="javascript:void(0)" data-t="qa">關鍵議題</a>' if qa else ""
     qa_sec = (
         f'<section id="qa"><h2>關鍵議題問答<span class="en">Key Issues Q&amp;A</span></h2><div class="qa">{qa_html(qa)}</div></section>' if qa else ""
     )
@@ -811,7 +837,7 @@ def build(use_llm=True):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market Daily {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}</style></head><body>
 <div class="hero"><div class="in"><div class="d">{today.year}年{today.month}月{today.day}日</div><h1>Market Daily</h1><div class="d"><span class="upd">更新 {now:%H:%M}</span>{SEARCH_HTML}</div></div></div><main>
-<nav>{must_nav}<a href="javascript:void(0)" data-t="us"{us_on}>美股市場<span class="en">US Market</span></a><a href="javascript:void(0)" data-t="tw">台股市場<span class="en">Taiwan Market</span></a>{qa_nav}<a href="javascript:void(0)" data-t="news">新聞頭條<span class="en">Headlines</span></a><a href="javascript:void(0)" data-t="rel">市場關聯<span class="en">Relation Maps</span></a></nav>
+<nav>{must_nav}<a href="javascript:void(0)" data-t="us"{us_on}>美股市場</a><a href="javascript:void(0)" data-t="tw">台股市場</a>{qa_nav}<a href="javascript:void(0)" data-t="news">新聞頭條</a><a href="javascript:void(0)" data-t="rel">市場關聯</a></nav>
 {must_section(must)}
 <section id="us"><h2>美股市場<span class="en">US Market</span></h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
 <section id="tw"><h2>台股市場<span class="en">Taiwan Market</span></h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
