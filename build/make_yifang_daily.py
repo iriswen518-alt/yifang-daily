@@ -345,6 +345,53 @@ def llm_points(facts_us, facts_tw):
     return ok(j.get("us", [])), ok(j.get("tw", []))
 
 
+def llm_qa(facts):
+    """2026-12-28 用戶「add Key issues QA in market daily」：當日市場關鍵議題問答（5 題，中英對照，點題目展開答案）。"""
+    from free_llm import chat
+
+    # 同日用戶補充「latest key issue world wide analysis in these areas and how it impact our investment decision」
+    # → 題目＝全球最新關鍵議題；回答＝分析＋對投資決策的影響（impact 另起一段）。
+    prompt = f"""你是台灣銀行財富管理部的市場分析師。請整理「全球最新關鍵議題問答」：目前全球市場最受關注的議題、你的分析，以及對投資決策的影響。
+以下是已核對的最新數據（只能引用這些數字，不可自行編造其他數字）：
+{chr(10).join(facts)}
+
+請上網查今天（{dt.date.today():%Y-%m-%d}）相關新聞，輸出 JSON（不要任何其他文字）：
+{{"qa":[{{"q_zh":"...","q_en":"...","a_zh":"...","a_en":"...","i_zh":"...","i_en":"..."}}]}}
+- 共 5 題，每題一個全球最新關鍵議題，涵蓋：美國股市、台灣股市、利率與債市、匯率或商品、地緣政治或政策，各題不重複，以最近幾天的最新發展為主。
+- q_zh：一句話問題，繁體中文、台灣用語，不超過30字；q_en 用簡單易懂的英文，意思相同。
+- a_zh：分析，2到3句，先講結論再講根據，不超過150字；a_en 用簡單易懂的英文，意思與 a_zh 相同。
+- i_zh：這個議題對投資決策的影響，1到2句，寫資產配置或風險控管上該怎麼調整、接下來看哪個指標或事件，不超過90字；不點名推薦個別標的；i_en 用簡單易懂的英文，意思與 i_zh 相同。
+- 漲跌方向與幅度一律以上列數據為準；原因要有新聞根據，查不到就只描述數據，不要猜。"""
+    try:
+        raw = chat(prompt, web=True)
+    except Exception as e:
+        M.log(f"yifang QA web LLM fail → headlines：{str(e)[:80]}")
+        heads = M.news_headlines("0840")
+        raw = chat(
+            prompt.replace("請上網查今天", "以下是今天的新聞標題，請據此整理今天").replace(
+                "，輸出 JSON", "：\n" + "\n".join(f"- {h}" for h in heads) + "\n\n輸出 JSON", 1
+            )
+        )
+    try:
+        j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+    except Exception:
+        raw = chat("把下列內容修正成合法 JSON，只輸出 JSON，不改文字內容：\n" + raw)
+        j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+    return [x for x in j.get("qa", []) if isinstance(x, dict) and x.get("q_zh") and x.get("a_zh")][:6]
+
+
+def qa_html(qa):
+    out = ""
+    for x in qa:
+        e = lambda k: html.escape(str(x.get(k) or ""))
+        two = lambda en, zh: (f"<p>{en}</p>" if en else "") + f'<p class="zh{"" if en else " solo"}">{zh}</p>'
+        more = two(e("a_en"), e("a_zh"))
+        if x.get("i_zh"):
+            more += '<h3>Investment impact<span class="zh">對投資決策的影響</span></h3>' + two(e("i_en"), e("i_zh"))
+        out += f'<details class="pt"><summary>{two(e("q_en"), e("q_zh"))}</summary><div class="more">{more}</div></details>'
+    return out
+
+
 def points_html(pts):
     # 中英對照：每則獨立段落，中文一段、英文另起一段（不用列點）
     # 2026-12-26 用戶「點選要打開內文」：有內文(zh_more)的重點做成可展開列，點選就地展開
@@ -462,6 +509,9 @@ h2 span.zh,nav span.zh{display:inline;margin-left:10px;font:400 13px/1.5 var(--s
 .pt .more p{font:400 17px/1.7 var(--serif)}.pt .more p.zh{font-size:15px;line-height:1.6}
 .pts .pt:last-child{border-bottom:none}
 .pt summary{display:block;list-style:none}
+.qa .more h3{margin:14px 0 6px;font-size:15px;letter-spacing:.12em;color:var(--navy);border-bottom:none;border-top:1px solid var(--line);padding:8px 0 0}
+.qa .more h3 span.zh{display:inline;margin-left:8px;font:400 13px/1.5 var(--sans);letter-spacing:.12em}
+.qa .pt:last-child{border-bottom:none}.qa .pt summary::after{content:"Answer 看回答"}.qa .pt[open] summary::after{content:"Close 收合"}
 .pt summary::-webkit-details-marker{display:none}
 .pt summary::after{content:"Read more 展開內文";display:block;margin-top:6px;font:13px/1.5 var(--sans);letter-spacing:.06em;color:var(--navy)}
 .pt[open] summary::after{content:"Close 收合"}
@@ -568,13 +618,24 @@ def build(use_llm=True):
             p_us, p_tw = llm_points(f_us + f_us2, f_tw + f_tw2 + f_fl)
         except Exception as e:
             M.log(f"yifang LLM fail {e}")
+    qa = []
+    if use_llm:
+        try:
+            qa = llm_qa(f_us + f_us2 + f_tw + f_tw2 + f_fl)
+        except Exception as e:
+            M.log(f"yifang QA fail {e}")
+    qa_nav = '<a href="javascript:void(0)" data-t="qa">Key Issues Q&amp;A</a>' if qa else ""
+    qa_sec = (
+        f'<section id="qa"><h2>Key Issues Q&amp;A</h2><div class="qa">{qa_html(qa)}</div></section>' if qa else ""
+    )
     H = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market Daily {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}</style></head><body>
 <div class="hero"><div class="in"><div class="d">{today:%B} {today.day}, {today.year}</div><h1>Market Daily</h1><div class="d">Updated {now:%H:%M}</div></div></div><main>
-<nav><a href="javascript:void(0)" data-t="us" class="on">US Market</a><a href="javascript:void(0)" data-t="tw">Taiwan Market</a><a href="javascript:void(0)" data-t="news">Headlines</a><a href="javascript:void(0)" data-t="rel">Relation Maps</a></nav>
+<nav><a href="javascript:void(0)" data-t="us" class="on">US Market</a><a href="javascript:void(0)" data-t="tw">Taiwan Market</a>{qa_nav}<a href="javascript:void(0)" data-t="news">Headlines</a><a href="javascript:void(0)" data-t="rel">Relation Maps</a></nav>
 <section id="us"><h2>US Market</h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
 <section id="tw"><h2>Taiwan Market</h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
+{qa_sec}
 <section id="news"><h2>Headlines</h2>{news_html(use_llm=use_llm)}</section>
 {REL}
 </main><script>{JS}</script><script>{REL_JS}</script></body></html>"""
