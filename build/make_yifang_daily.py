@@ -58,8 +58,8 @@ def bi(zh, en=None):
     en = en or EN.get(zh) or next((v for k, v in EN.items() if zh.startswith(k)), "")
     # 2026-12-28 用戶「英文為主」「對調」：英文在前當主行，中文小字在後
     # 2026-12-28 晚 用戶「只有market daily 用中英文 並且改成中文為主」：中文當主行，英文小字在後（class="en"）
-    # 2026-12-28 夜 用戶「market 也都改為中文」：只出中文
-    return zh
+    # 2026-12-28 夜 用戶「market 也都改為中文」→ 同夜「market daily 恢復英中文版」：恢復中文主行＋英文小字
+    return f'{zh}<span class="en">{html.escape(en)}</span>' if en and en != zh else zh
 
 
 def th(*pairs):
@@ -379,7 +379,23 @@ def llm_qa(facts):
     except Exception:
         raw = chat("把下列內容修正成合法 JSON，只輸出 JSON，不改文字內容：\n" + raw)
         j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
-    return [x for x in j.get("qa", []) if isinstance(x, dict) and x.get("q_zh") and x.get("a_zh")][:6]
+    # 2026-12-28 夜：問答也核對數字（實測題目寫「10年債殖利率跌破1.5%」「跌破4%」，實際約5%）。
+    # 兩位數以上的數字、或任何百分比，都必須出現在已核對數據裡，否則整題不用。
+    def nums(t):
+        t = t.replace(",", "")
+        return {n for n in re.findall(r"\d+\.?\d*", t) if len(n) >= 2} | set(re.findall(r"(\d+\.?\d*)\s*[%％]", t))
+
+    ok_nums = nums("\n".join(facts)) | {str(dt.date.today().year)}
+    good = []
+    for x in j.get("qa", []):
+        if not (isinstance(x, dict) and x.get("q_zh") and x.get("a_zh")):
+            continue
+        bad = nums(" ".join(str(v) for v in x.values())) - ok_nums
+        if bad:
+            M.log(f"yifang QA drop（數字未核對 {sorted(bad)[:4]}）：{str(x.get('q_zh'))[:30]}")
+            continue
+        good.append(x)
+    return good[:6]
 
 
 def llm_must(facts):
@@ -465,14 +481,39 @@ def must_items(facts):
     return good
 
 
+def must_en(must):
+    """今日必知加英文對照（一次免費模型呼叫，只翻譯不加內容；失敗則只留中文）"""
+    keys = [(i, k) for i, x in enumerate(must) for k in ("t", "why", "watch") if x.get(k)]
+    if not keys:
+        return must
+    try:
+        from free_llm import chat
+
+        raw = chat(
+            "把以下每一句翻成簡單易懂的英文，數字、日期與公司名照原文，不加原文沒有的資訊。"
+            '只輸出 JSON：{"1":"...","2":"..."}，不要其他文字。\n\n'
+            + "\n".join(f"{n + 1}. {must[i][k]}" for n, (i, k) in enumerate(keys))
+        )
+        j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+    except Exception as e:
+        M.log(f"yifang MUST translate fail {str(e)[:80]}")
+        return must
+    for n, (i, k) in enumerate(keys):
+        en = str(j.get(str(n + 1)) or "").strip()
+        if en:
+            must[i][k + "_en"] = en
+    return must
+
+
 def must_html(must):
     out = ""
     for i, x in enumerate(must, 1):
         e = lambda k: html.escape(str(x.get(k) or ""))
-        more = (f"<p>{e('why')}</p>" if x.get("why") else "") + (
-            f"<h3>後續觀察</h3><p>{e('watch')}</p>" if x.get("watch") else ""
+        two = lambda k: f"<p>{e(k)}</p>" + (f'<p class="en">{e(k + "_en")}</p>' if x.get(k + "_en") else "")
+        more = (two("why") if x.get("why") else "") + (
+            f'<h3>後續觀察<span class="en">What to watch</span></h3>{two("watch")}' if x.get("watch") else ""
         )
-        head = f'<span class="t"><b>{i}</b></span><p>{e("t")}</p>'
+        head = f'<span class="t"><b>{i}</b></span>{two("t")}'
         out += (
             f'<details class="pt"><summary>{head}</summary><div class="more">{more}</div></details>'
             if more
@@ -482,7 +523,7 @@ def must_html(must):
 
 
 def must_section(must):
-    return f'<section id="must"><h2>今日必知</h2><div class="pts must">{must_html(must)}</div></section>' if must else ""
+    return f'<section id="must"><h2>今日必知<span class="en">Must Know Today</span></h2><div class="pts must">{must_html(must)}</div></section>' if must else ""
 
 
 def qa_html(qa):
@@ -573,7 +614,7 @@ def news_html(per=5, use_llm=True):
                 + '</span></summary><div class="nb">'
                 + f'<p>{html.escape(x["body"])}</p>'
                 + (f'<p class="en">{html.escape(eb)}</p>' if eb else "")
-                + f'<a class="src" href="https://news.cnyes.com/news/id/{x["id"]}" target="_blank" rel="noopener">鉅亨網原文</a></div></details>'
+                + f'<a class="src" href="https://news.cnyes.com/news/id/{x["id"]}" target="_blank" rel="noopener">鉅亨網原文 Original article</a></div></details>'
             )
         out += "</div>"
     return f'<div class="cols">{out}</div>'
@@ -621,11 +662,11 @@ h2 span.en,nav span.en{display:inline;margin-left:10px;font:400 13px/1.5 var(--s
 .pt summary{display:block;list-style:none}
 .must .pt span.t{display:block;font:700 15px/1.5 "Times New Roman",Times,serif;color:var(--sub)}.must .pt span.t+p{font:700 19px/1.45 var(--serif)}
 .qa .more h3,.must .more h3{margin:14px 0 6px;font-size:15px;letter-spacing:.12em;color:var(--navy);border-bottom:none;border-top:1px solid var(--line);padding:8px 0 0}
-.qa .more h3 span.en{display:inline;margin-left:8px;font:400 13px/1.5 var(--sans);letter-spacing:.12em}
-.qa .pt:last-child{border-bottom:none}.qa .pt summary::after{content:"看回答"}.qa .pt[open] summary::after{content:"收合"}
+.qa .more h3 span.en,.must .more h3 span.en{display:inline;margin-left:8px;font:400 13px/1.5 var(--sans);letter-spacing:.12em}
+.qa .pt:last-child{border-bottom:none}.qa .pt summary::after{content:"看回答 Answer"}.qa .pt[open] summary::after{content:"收合 Close"}
 .pt summary::-webkit-details-marker{display:none}
-.pt summary::after{content:"展開內文";display:block;margin-top:6px;font:13px/1.5 var(--sans);letter-spacing:.06em;color:var(--navy)}
-.pt[open] summary::after{content:"收合"}
+.pt summary::after{content:"展開內文 Read more";display:block;margin-top:6px;font:13px/1.5 var(--sans);letter-spacing:.06em;color:var(--navy)}
+.pt[open] summary::after{content:"收合 Close"}
 .pt[open],.pt.on{background:#fff8dc;padding-left:12px;padding-right:12px}
 .more{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .more p+p{margin-top:4px}
@@ -677,7 +718,7 @@ section{scroll-margin-top:calc(var(--hh,80px) + 70px)}h2{font-size:22px}
 .mv th:nth-last-child(2){text-align:left}
 """
 
-SEARCH_HTML = '<span id="qn"></span><input id="q" type="search" aria-label="搜尋" autocomplete="off">'
+SEARCH_HTML = '<span id="qn"></span><input id="q" type="search" aria-label="Search 搜尋" autocomplete="off">'
 SEARCH_JS = """(function(){const q=document.getElementById('q'),n=document.getElementById('qn');if(!q)return;
 const SEL='.grid>details,.all>.grid>details,.pts>.pt,.qa>.pt,.cols details';
 function run(){const k=q.value.trim().toLowerCase();const items=[...document.querySelectorAll(SEL)];let hit=0;
@@ -711,13 +752,13 @@ const zt=Array.from(s.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent
 const eb=d.querySelector('.nb p.en'),zb=d.querySelector('.nb p:not(.en)');
 return{zh:[zt,zb?zb.textContent:''].filter(Boolean).join('。'),en:[e1?e1.textContent:'',eb?eb.textContent:''].filter(Boolean).join('. ')}}
 document.querySelectorAll('#news details').forEach(d=>{const nb=d.querySelector('.nb');const bar=document.createElement('div');bar.className='tts';
-bar.innerHTML='<button type="button" data-l="zh">朗讀內文</button><button type="button" data-l="stop">停止朗讀</button>';
+bar.innerHTML='<button type="button" data-l="zh">中文朗讀</button><button type="button" data-l="en">英文朗讀</button><button type="button" data-l="stop">停止朗讀</button>';
 nb.insertBefore(bar,nb.firstChild);
 bar.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const t=txt(d);
 if(b.dataset.l==='stop'){S.cancel();clr()}else if(b.dataset.l==='zh')say([[t.zh,'zh-TW']],b);else say([[t.en,'en-US']],b)});
 d.querySelector('summary').addEventListener('click',()=>{if(!d.open){document.querySelectorAll('details[open]').forEach(o=>{if(o!==d)o.open=false});
-const t=txt(d);say([[t.zh,'zh-TW']])}else{S.cancel();clr()}})});
-function ptx(p){const g=q=>Array.from(p.querySelectorAll(q)).map(x=>x.textContent).join(' ');return[[g('p:not(.en)'),'zh-TW']]}
+const t=txt(d);say([[t.zh,'zh-TW'],[t.en,'en-US']])}else{S.cancel();clr()}})});
+function ptx(p){const g=q=>Array.from(p.querySelectorAll(q)).map(x=>x.textContent).join(' ');return[[g('p:not(.en)'),'zh-TW'],[g('p.en'),'en-US']]}
 document.querySelectorAll('.pt').forEach(p=>{if(p.tagName==='DETAILS'){p.querySelector('summary').addEventListener('click',()=>{if(!p.open){document.querySelectorAll('details[open]').forEach(o=>{if(o!==p)o.open=false});say(ptx(p))}
 else{S.cancel();clr()}})}
 else p.addEventListener('click',()=>{if(p.classList.contains('on')){S.cancel();clr();return}say(ptx(p),p)})});
@@ -759,8 +800,8 @@ def build(use_llm=True):
             M.log(f"yifang QA fail {e}")
     must = []
     if use_llm:
-        must = must_items(f_us + f_us2 + f_tw + f_tw2 + f_fl)
-    must_nav = '<a href="javascript:void(0)" data-t="must" class="on">今日必知</a>' if must else ""
+        must = must_en(must_items(f_us + f_us2 + f_tw + f_tw2 + f_fl))
+    must_nav = '<a href="javascript:void(0)" data-t="must" class="on">今日必知<span class="en">Must Know Today</span></a>' if must else ""
     us_on = "" if must else ' class="on"'
     qa_nav = '<a href="javascript:void(0)" data-t="qa">關鍵議題<span class="en">Key Issues Q&amp;A</span></a>' if qa else ""
     qa_sec = (
@@ -778,7 +819,6 @@ def build(use_llm=True):
 <section id="news"><h2>新聞頭條<span class="en">Headlines</span></h2>{news_html(use_llm=use_llm)}</section>
 {REL}
 </main><script>{JS}</script><script>{SEARCH_JS}</script><script>{REL_JS}</script></body></html>"""
-    H = zh_only_html(H)
     os.makedirs(M.OUTDIR, exist_ok=True)
     out = os.path.join(M.OUTDIR, f"宜芳日報_{today:%Y-%m-%d}.html")
     with open(out, "w", encoding="utf-8") as fh:
@@ -937,9 +977,9 @@ async function load(i){mi=i;[...$('rmaps').children].forEach((b,k)=>b.classList.
  try{if(!cache[i]){const t=await(await fetch(BASE+MAPS[i][0],{cache:'no-store'})).text(),doc=new DOMParser().parseFromString(t,'text/html'),o={};
    doc.querySelectorAll('script[type="application/json"]').forEach(s=>{const w=s.closest('[data-lang]'),k=w?w.getAttribute('data-lang'):'zh';try{const j=JSON.parse(s.textContent);if(j&&j.nodes&&!o[k])o[k]=j}catch(e){}});
    if(!o.zh&&!o.en)throw new Error('no data');cache[i]=o}
-  if(mi!==i)return;const o=cache[i];D=o.zh||o.en;Z=null;if(!per(D)||per(D).key!==pk)pk=D.periods[0].key;cur=null;$('rdetail').hidden=true;text();draw(true)
- }catch(e){$('rconcl').innerHTML='<div class="pt"><p>關聯圖資料讀取失敗，請用下方連結開啟。</p></div>';$('rdata').innerHTML='';svg.innerHTML=''}}
-$('rmaps').innerHTML=MAPS.map((m,i)=>'<button type="button" data-i="'+i+'">'+m[2]+'</button>').join('');
+  if(mi!==i)return;const o=cache[i];D=o.zh||o.en;Z=o.en&&o.zh?o.en:null;if(!per(D)||per(D).key!==pk)pk=D.periods[0].key;cur=null;$('rdetail').hidden=true;text();draw(true)
+ }catch(e){$('rconcl').innerHTML='<div class="pt"><p>關聯圖資料讀取失敗，請用下方連結開啟。</p><p class="en">The relation map data could not be loaded. Use the link below.</p></div>';$('rdata').innerHTML='';svg.innerHTML=''}}
+$('rmaps').innerHTML=MAPS.map((m,i)=>'<button type="button" data-i="'+i+'">'+m[2]+'<span class="en">'+m[1]+'</span></button>').join('');
 $('rmaps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(+b.dataset.i)});
 $('rper').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;pk=b.dataset.p;const c=cur;text();paint();if(c){cur=null;show(c)}});
 svg.addEventListener('click',e=>{const g=e.target.closest('.node');if(g){show(g.dataset.id);if(cur)try{$('rdetail').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}}});
