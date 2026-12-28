@@ -429,12 +429,13 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:13px}
 .en{color:var(--sub)}
 span.en{display:block;font-size:15px;font-weight:400;line-height:1.45}
 h2 span.en,nav span.en{display:inline;margin-left:8px;font-size:15px}
+iframe.rel{display:block;width:100%;height:calc(100vh - var(--hh,96px) - 170px);min-height:560px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}
 .tts{display:flex;gap:8px;margin:2px 0 10px;max-width:420px}
 .tts button{flex:1;padding:6px 0;border:1px solid #d9dfe9;border-radius:999px;background:var(--card);color:var(--navy);font:inherit;font-size:15px;cursor:pointer;transition:background .15s,color .15s}
 .tts button:hover{background:#e9eef8}
 .tts button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 @media(max-width:560px){.hero{padding:10px 16px 8px}h1{font-size:26px}h1 small{font-size:13px;line-height:1.4}section{scroll-margin-top:calc(var(--hh,80px) + 96px)}main{padding:0 12px 40px}
-section{padding:16px 14px 18px}nav span.en{display:block;margin:0}.nb{margin-left:0;margin-right:0}
+section{padding:16px 14px 18px}nav span.en{display:block;margin:0;font-size:13px}nav a{font-size:15px}.nb{margin-left:0;margin-right:0}
 summary{flex-wrap:wrap;gap:4px 8px}summary>span:not(.t){flex-basis:100%;order:3}summary::after{margin-left:auto}}
 
 """
@@ -495,10 +496,11 @@ def build(use_llm=True):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>宜芳日報 {today:%Y-%m-%d}</title><style>{CSS}</style></head><body>
 <div class="hero"><div class="in"><h1>宜芳日報<small>Yifang Daily</small></h1><div class="d">{M.roc(today)}<br>{now:%H:%M} 更新 Updated</div></div></div><main>
-<nav><a href="javascript:void(0)" data-t="us" class="on">{bi("美股市場", "US Market")}</a><a href="javascript:void(0)" data-t="tw">{bi("台股市場", "Taiwan Market")}</a><a href="javascript:void(0)" data-t="news">{bi("新聞頭條", "Headlines")}</a></nav>
+<nav><a href="javascript:void(0)" data-t="us" class="on">{bi("美股市場", "US Market")}</a><a href="javascript:void(0)" data-t="tw">{bi("台股市場", "Taiwan Market")}</a><a href="javascript:void(0)" data-t="news">{bi("新聞頭條", "Headlines")}</a><a href="javascript:void(0)" data-t="rel">{bi("市場關聯", "Relation Maps")}</a></nav>
 <section id="us"><h2>{bi("美股市場", "US Market")}</h2>{points_html(p_us)}{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
 <section id="tw"><h2>{bi("台股市場", "Taiwan Market")}</h2>{points_html(p_tw)}{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
 <section id="news"><h2>{bi("新聞頭條", "Headlines")}</h2>{news_html(use_llm=use_llm)}</section>
+{REL}
 </main><script>{JS}</script></body></html>"""
     os.makedirs(M.OUTDIR, exist_ok=True)
     out = os.path.join(M.OUTDIR, f"宜芳日報_{today:%Y-%m-%d}.html")
@@ -518,6 +520,14 @@ def build(use_llm=True):
     publish(H, today)
     return fixed
 
+
+# 2026-12-28 用戶「宜芳日報 與市場關聯圖整合」：第四分頁內嵌市場關聯圖公開站（每日本機排程更新，五張圖自帶切換列）
+REL_URL = "https://iriswen518-alt.github.io/market-map/"
+REL = (
+    f'<section id="rel"><h2>{bi("市場關聯", "Relation Maps")}</h2>'
+    f'<iframe class="rel" src="{REL_URL}" title="市場關聯圖" loading="lazy"></iframe>'
+    f'<a class="src" href="{REL_URL}" target="_blank" rel="noopener">另開視窗 Open in a new window</a></section>'
+)
 
 REPO = os.environ.get("YIFANG_REPO") or os.path.expanduser("~/yifang-daily")  # GitHub Pages：https://iriswen518-alt.github.io/yifang-daily/
 
