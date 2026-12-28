@@ -476,6 +476,7 @@ def news_html(per=5, use_llm=True):
 
 
 CSS = """
+/* 2026-12-28 用戶「market daily 字體太大了 請恢復 跟expert daily 一樣」：頭條不再放大（原 28px／各欄首則 23px），標題一律 19／18px，與 Expert Daily 相同 */
 :root{--bg:#fff;--ink:#111;--sub:#555;--line:#d9d9d9;--rule:#111;--navy:#0b2a4a;--soft:#f6f4ef;--up:#C00000;--dn:#00703C;
 --serif:"Times New Roman",Times,"Songti TC","Noto Serif TC","PMingLiU",serif;--sans:-apple-system,"Helvetica Neue","PingFang TC",sans-serif}
 *{box-sizing:border-box}
@@ -504,7 +505,7 @@ h2 span.zh,nav span.zh{display:inline;margin-left:10px;font:400 13px/1.5 var(--s
 .pt>p:first-child,.pt summary>p:first-child{font:700 19px/1.45 var(--serif)}
 .pt p.zh{font:400 15px/1.55 var(--serif);margin-top:4px}
 .pts .pt:first-child{grid-row:1 / span 8;border-bottom:none;border-right:1px solid var(--line);padding-right:32px}
-.pts .pt:first-child>p:first-child,.pts .pt:first-child summary>p:first-child{font-size:28px;line-height:1.35}
+
 .pts .pt:first-child p.zh{font-size:17px}
 .pt .more p{font:400 17px/1.7 var(--serif)}.pt .more p.zh{font-size:15px;line-height:1.6}
 .pts .pt:last-child{border-bottom:none}
@@ -542,7 +543,7 @@ tr.b td{font-weight:700;border-top:1px solid var(--rule)}
 summary .t{display:block;font:13px/1.6 var(--sans);letter-spacing:.04em;color:var(--sub);font-variant-numeric:tabular-nums}
 summary>span:not(.t){display:block;font:700 18px/1.45 var(--serif)}
 summary>span:not(.t) .zh{font-family:var(--serif);margin-top:3px}
-.col details:first-of-type summary>span:not(.t){font-size:23px;line-height:1.38}
+
 #news summary:hover>span:not(.t){color:var(--navy)}
 #news details[open]{background:#fff8dc;padding:12px}
 .nb{margin:8px 0 0}.nb p{margin:0 0 6px}
@@ -557,7 +558,7 @@ iframe.rel{display:block;width:100%;height:calc(100vh - var(--hh,96px) - 150px);
 main{padding:0 14px 40px}nav span.zh{display:block;margin:0;font-size:13px;letter-spacing:.04em}nav a{font-size:13px;letter-spacing:.04em}
 section{scroll-margin-top:calc(var(--hh,80px) + 70px)}h2{font-size:22px}
 .pts{grid-template-columns:1fr}.pts .pt:first-child{grid-row:auto;border-right:none;padding-right:0;border-bottom:1px solid var(--line)}
-.pts .pt:first-child>p:first-child,.pts .pt:first-child summary>p:first-child{font-size:23px}
+
 .pts .pt[open]:first-child{padding-right:12px}
 .cols{grid-template-columns:1fr}.col,.col:first-child,.col:last-child{padding:0;border-right:none;margin-bottom:18px}}
 
