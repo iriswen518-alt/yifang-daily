@@ -382,6 +382,109 @@ def llm_qa(facts):
     return [x for x in j.get("qa", []) if isinstance(x, dict) and x.get("q_zh") and x.get("a_zh")][:6]
 
 
+def llm_must(facts):
+    """2026-12-28 用戶「market daily add what must know today」：第一區塊「今日必知」——今天一定要知道的 5 件事（只出中文）。"""
+    from free_llm import chat
+
+    prompt = f"""你是台灣銀行財富管理部的市場分析師。請整理「今日必知」：今天（{dt.date.today():%Y-%m-%d}）理財人員開盤前一定要知道的 5 件事。
+以下是已核對的最新數據（只能引用這些數字，不可自行編造其他數字）：
+{chr(10).join(facts)}
+
+請上網查今天相關新聞，輸出 JSON（不要任何其他文字）：
+{{"must":[{{"t":"...","why":"...","watch":"..."}}]}}
+- 共 5 則，依重要性排序，涵蓋：昨夜美股收盤重點、今日台股開盤要看什麼、利率匯率或商品的重要變化、今明兩天要公布的重要數據或事件、一則重大政策或地緣消息；各則不重複。
+- t：一句話講發生什麼，繁體中文、台灣用語，不超過40字，要有數字就用上列數據。
+- why：為什麼重要、對市場的影響，1到2句，不超過100字。
+- watch：接下來要看的指標、時間或事件，1句，不超過50字；不點名推薦個別標的。
+- 漲跌方向與幅度一律以上列數據為準；事件與時間要有新聞根據，查不到就只描述數據，不要猜。
+- 上列數據沒有的數字（殖利率、匯率、期指、均線、點數）一律不要寫；沒有數據的項目只寫事件本身。"""
+    try:
+        raw = chat(prompt, web=True)
+    except Exception as e:
+        M.log(f"yifang MUST web LLM fail → headlines：{str(e)[:80]}")
+        heads = M.news_headlines("0840")
+        raw = chat(
+            prompt.replace("請上網查今天相關新聞", "以下是今天的新聞標題，請據此整理").replace(
+                "，輸出 JSON", "：\n" + "\n".join(f"- {h}" for h in heads) + "\n\n輸出 JSON", 1
+            )
+        )
+    try:
+        j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+    except Exception:
+        raw = chat("把下列內容修正成合法 JSON，只輸出 JSON，不改文字內容：\n" + raw)
+        j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+    # 免費模型會自己編數字（實測：10年債「跌破1.5%」、道瓊期指「跌190點」）→ 逐則核對：
+    # 文中每個兩位數以上的數字都必須出現在已核對數據裡，否則整則不用。
+    nums = lambda t: {n.replace(",", "") for n in re.findall(r"\d[\d,]*\.?\d*", t) if len(n.replace(",", "")) >= 2}
+    ok_nums = nums("\n".join(facts)) | {str(dt.date.today().year)}
+    good = []
+    for x in j.get("must", []):
+        if not (isinstance(x, dict) and x.get("t")):
+            continue
+        bad = nums(" ".join(str(x.get(k) or "") for k in ("t", "why", "watch"))) - ok_nums
+        if bad:
+            M.log(f"yifang MUST drop（數字未核對 {sorted(bad)[:4]}）：{str(x.get('t'))[:30]}")
+            continue
+        good.append(x)
+    return good[:5]
+
+
+def must_items(facts):
+    """今日必知＝模型整理且數字核對過的則數；不足 5 則時用已核對數據與當日新聞標題直接補（不經模型）。"""
+    try:
+        good = llm_must(facts)
+    except Exception as e:
+        M.log(f"yifang MUST fail {e}")
+        good = []
+    if len(good) >= 5:
+        return good
+    row = {}
+    for f in facts:
+        m = re.match(r"^(\S+) (\d+/\d+) 收 ([\d,.]+)，[+-][\d,.]+（([+-][\d.]+%)）", f)
+        if m:
+            row[m.group(1)] = m.groups()
+    fill = []
+    us = [row[k] for k in ("道瓊工業", "標普500", "那斯達克", "費城半導體") if k in row]
+    if us:
+        fill.append({"t": f"美股 {us[0][1]} 收盤：" + "、".join(f"{n} {c}（{p}）" for n, _, c, p in us)})
+    if "加權指數" in row:
+        n, d, c, pc = row["加權指數"]
+        fl = next((f for f in facts if f.startswith("三大法人")), "")
+        fill.append({"t": f"台股 {d} 收盤：加權指數 {c}（{pc}）", "why": fl})
+    try:
+        for h in M.news_headlines("0840"):
+            fill.append({"t": str(h)})
+    except Exception as e:
+        M.log(f"yifang MUST headlines fail {e}")
+    seen = " ".join(x["t"] for x in good)
+    for x in fill:
+        if len(good) >= 5:
+            break
+        if x["t"][:8] not in seen:
+            good.append(x)
+    return good
+
+
+def must_html(must):
+    out = ""
+    for i, x in enumerate(must, 1):
+        e = lambda k: html.escape(str(x.get(k) or ""))
+        more = (f"<p>{e('why')}</p>" if x.get("why") else "") + (
+            f"<h3>後續觀察</h3><p>{e('watch')}</p>" if x.get("watch") else ""
+        )
+        head = f'<span class="t"><b>{i}</b></span><p>{e("t")}</p>'
+        out += (
+            f'<details class="pt"><summary>{head}</summary><div class="more">{more}</div></details>'
+            if more
+            else f'<div class="pt">{head}</div>'
+        )
+    return out
+
+
+def must_section(must):
+    return f'<section id="must"><h2>今日必知</h2><div class="pts must">{must_html(must)}</div></section>' if must else ""
+
+
 def qa_html(qa):
     out = ""
     for x in qa:
@@ -516,7 +619,8 @@ h2 span.en,nav span.en{display:inline;margin-left:10px;font:400 13px/1.5 var(--s
 .pt .more p{font:400 17px/1.7 var(--serif)}.pt .more p.en{font-size:15px;line-height:1.6}
 .pts .pt:last-child{border-bottom:none}
 .pt summary{display:block;list-style:none}
-.qa .more h3{margin:14px 0 6px;font-size:15px;letter-spacing:.12em;color:var(--navy);border-bottom:none;border-top:1px solid var(--line);padding:8px 0 0}
+.must .pt span.t{display:block;font:700 15px/1.5 "Times New Roman",Times,serif;color:var(--sub)}.must .pt span.t+p{font:700 19px/1.45 var(--serif)}
+.qa .more h3,.must .more h3{margin:14px 0 6px;font-size:15px;letter-spacing:.12em;color:var(--navy);border-bottom:none;border-top:1px solid var(--line);padding:8px 0 0}
 .qa .more h3 span.en{display:inline;margin-left:8px;font:400 13px/1.5 var(--sans);letter-spacing:.12em}
 .qa .pt:last-child{border-bottom:none}.qa .pt summary::after{content:"看回答"}.qa .pt[open] summary::after{content:"收合"}
 .pt summary::-webkit-details-marker{display:none}
@@ -653,6 +757,11 @@ def build(use_llm=True):
             qa = llm_qa(f_us + f_us2 + f_tw + f_tw2 + f_fl)
         except Exception as e:
             M.log(f"yifang QA fail {e}")
+    must = []
+    if use_llm:
+        must = must_items(f_us + f_us2 + f_tw + f_tw2 + f_fl)
+    must_nav = '<a href="javascript:void(0)" data-t="must" class="on">今日必知</a>' if must else ""
+    us_on = "" if must else ' class="on"'
     qa_nav = '<a href="javascript:void(0)" data-t="qa">關鍵議題<span class="en">Key Issues Q&amp;A</span></a>' if qa else ""
     qa_sec = (
         f'<section id="qa"><h2>關鍵議題問答<span class="en">Key Issues Q&amp;A</span></h2><div class="qa">{qa_html(qa)}</div></section>' if qa else ""
@@ -661,7 +770,8 @@ def build(use_llm=True):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market Daily {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}</style></head><body>
 <div class="hero"><div class="in"><div class="d">{today.year}年{today.month}月{today.day}日</div><h1>Market Daily</h1><div class="d"><span class="upd">更新 {now:%H:%M}</span>{SEARCH_HTML}</div></div></div><main>
-<nav><a href="javascript:void(0)" data-t="us" class="on">美股市場<span class="en">US Market</span></a><a href="javascript:void(0)" data-t="tw">台股市場<span class="en">Taiwan Market</span></a>{qa_nav}<a href="javascript:void(0)" data-t="news">新聞頭條<span class="en">Headlines</span></a><a href="javascript:void(0)" data-t="rel">市場關聯<span class="en">Relation Maps</span></a></nav>
+<nav>{must_nav}<a href="javascript:void(0)" data-t="us"{us_on}>美股市場<span class="en">US Market</span></a><a href="javascript:void(0)" data-t="tw">台股市場<span class="en">Taiwan Market</span></a>{qa_nav}<a href="javascript:void(0)" data-t="news">新聞頭條<span class="en">Headlines</span></a><a href="javascript:void(0)" data-t="rel">市場關聯<span class="en">Relation Maps</span></a></nav>
+{must_section(must)}
 <section id="us"><h2>美股市場<span class="en">US Market</span></h2><div class="pts">{points_html(p_us)}</div>{us_t}<h3>{bi("權值股", "Large caps")}</h3>{us_s}{mv_us}</section>
 <section id="tw"><h2>台股市場<span class="en">Taiwan Market</span></h2><div class="pts">{points_html(p_tw)}</div>{tw_t}<h3>{bi("權值股", "Large caps")}</h3>{tw_s}{fl}{mv_tw}</section>
 {qa_sec}
