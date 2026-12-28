@@ -545,21 +545,61 @@ def must_section(must):
     return f'<section id="must"><h2>今日必知<span class="en">Must Know Today</span></h2><div class="pts must">{must_html(must)}</div></section>' if must else ""
 
 
+def qa_en(qa):
+    """關鍵議題問答加英文對照（同 must_en：一次免費模型呼叫，只翻譯不加內容；失敗則只留中文）"""
+    keys = [(i, k, None) for i, x in enumerate(qa) for k in ("q_zh", "a_zh", "i_zh", "watch") if x.get(k)]
+    keys += [(i, k, n) for i, x in enumerate(qa) for k in ("why", "scen") for n in range(len(x.get(k) or []))]
+    if not keys:
+        return qa
+    src = lambda i, k, n: qa[i][k] if n is None else qa[i][k][n]
+    try:
+        from free_llm import chat
+
+        raw = chat(
+            "把以下每一句翻成簡單易懂的英文，數字、日期與公司名照原文，箭頭 → 保留，不加原文沒有的資訊。"
+            '只輸出 JSON：{"1":"...","2":"..."}，不要其他文字。\n\n'
+            + "\n".join(f"{m + 1}. {src(*t)}" for m, t in enumerate(keys))
+        )
+        j = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+    except Exception as e:
+        M.log(f"yifang QA translate fail {str(e)[:80]}")
+        return qa
+    for m, (i, k, n) in enumerate(keys):
+        en = str(j.get(str(m + 1)) or "").strip()
+        if not en:
+            continue
+        if n is None:
+            qa[i][k + "_en"] = en
+        else:
+            qa[i].setdefault(k + "_en", [""] * len(qa[i][k]))[n] = en
+    return qa
+
+
 def qa_html(qa):
     out = ""
     for x in qa:
         e = lambda k: html.escape(str(x.get(k) or ""))
-        ul = lambda k: "".join(f"<li>{html.escape(str(v))}</li>" for v in x.get(k) or [])
-        more = f"<p>{e('a_zh')}</p>"
+        two = lambda k: f"<p>{e(k)}</p>" + (f'<p class="en">{e(k + "_en")}</p>' if x.get(k + "_en") else "")
+
+        def ul(k):
+            ens = x.get(k + "_en") or []
+            return "".join(
+                f"<li>{html.escape(str(v))}"
+                + (f'<span class="en">{html.escape(ens[n])}</span>' if n < len(ens) and ens[n] else "")
+                + "</li>"
+                for n, v in enumerate(x.get(k) or [])
+            )
+
+        more = two("a_zh")
         if x.get("why"):
-            more += f"<h3>原因與傳導</h3><ul>{ul('why')}</ul>"
+            more += f'<h3>原因與傳導<span class="en">Drivers and transmission</span></h3><ul>{ul("why")}</ul>'
         if x.get("scen"):
-            more += f"<h3>情境推演</h3><ul>{ul('scen')}</ul>"
+            more += f'<h3>情境推演<span class="en">Scenarios</span></h3><ul>{ul("scen")}</ul>'
         if x.get("i_zh"):
-            more += f"<h3>對投資決策的影響</h3><p>{e('i_zh')}</p>"
+            more += f'<h3>對投資決策的影響<span class="en">Investment impact</span></h3>{two("i_zh")}'
         if x.get("watch"):
-            more += f"<h3>後續觀察</h3><p>{e('watch')}</p>"
-        out += f'<details class="pt"><summary><p>{e("q_zh")}</p></summary><div class="more">{more}</div></details>'
+            more += f'<h3>後續觀察<span class="en">What to watch</span></h3>{two("watch")}'
+        out += f'<details class="pt"><summary>{two("q_zh")}</summary><div class="more">{more}</div></details>'
     return out
 
 
@@ -821,7 +861,7 @@ def build(use_llm=True):
     qa = []
     if use_llm:
         try:
-            qa = llm_qa(f_us + f_us2 + f_tw + f_tw2 + f_fl)
+            qa = qa_en(llm_qa(f_us + f_us2 + f_tw + f_tw2 + f_fl))
         except Exception as e:
             M.log(f"yifang QA fail {e}")
     must = []
