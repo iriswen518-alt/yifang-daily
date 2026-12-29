@@ -78,5 +78,61 @@
 "2408": {
 "en": "DRAM semiconductor memory products",
 "zh": "DRAM半導體記憶體產品"
+},
+"6416": {
+"en": "Security",
+"zh": "網路安全設備"
+},
+"2374": {
+"en": "Cameras",
+"zh": "相機模組與影像"
+},
+"1597": {
+"en": "Linear",
+"zh": "線性運動元件"
+},
+"4938": {
+"en": "PCs",
+"zh": "電腦硬體"
+},
+"4916": {
+"en": "EMS",
+"zh": "代工服務"
+},
+"5269": {
+"en": "ICs",
+"zh": "高速切換IC"
+},
+"1795": {
+"en": "Generics",
+"zh": "仿製藥"
+},
+"3706": {
+"en": "AI server",
+"zh": "AI伺服器"
+},
+"3661": {
+"en": "ASICs",
+"zh": "ASIC設計"
+},
+"LRCX": {
+"en": "Fab tools",
+"zh": "半導體製程設備"
+},
+"CVX": {
+"en": "Oil & gas",
+"zh": "石油天然氣綜合業務"
+},
+"UNH": {
+"en": "HealthCo",
+"zh": "健康保險與服務"
+},
+"SMCI": {
+"en": "Servers",
+"zh": "伺服器與儲存系統"
+},
+"MU": {
+"en": "Memory",
+"zh": "記憶體與儲存產品"
 }
 }
