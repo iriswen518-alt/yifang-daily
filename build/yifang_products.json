@@ -134,5 +134,41 @@
 "MU": {
 "en": "Memory",
 "zh": "記憶體與儲存產品"
+},
+"1519": {
+"en": "Electrical equipment",
+"zh": "電力設備"
+},
+"3189": {
+"en": "IC substrates",
+"zh": "IC基板"
+},
+"2059": {
+"en": "Server rails",
+"zh": "伺服器滑軌"
+},
+"3443": {
+"en": "Embedded ICs",
+"zh": "嵌入式IC"
+},
+"7765": {
+"en": "Cyber security",
+"zh": "網路安全"
+},
+"3702": {
+"en": "Semiconductor distributor",
+"zh": "半導體分銷"
+},
+"3036": {
+"en": "Component distributor",
+"zh": "元件分銷"
+},
+"3596": {
+"en": "Broadband gear",
+"zh": "寬頻設備"
+},
+"2382": {
+"en": "PC & servers",
+"zh": "筆電與伺服器"
 }
 }
