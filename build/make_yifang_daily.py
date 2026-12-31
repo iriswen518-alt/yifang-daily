@@ -882,7 +882,7 @@ def build(use_llm=True):
     )
     H = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Market Daily {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}</style></head><body>
+<title>Market Daily {today:%Y-%m-%d}</title><style>{CSS}{REL_CSS}{NOTE_CSS}</style></head><body>
 <div class="hero"><div class="in"><div class="d">{today:%B} {today.day}, {today.year}</div><h1>Market Daily</h1><div class="d"><span class="upd">Updated {now:%H:%M}</span>{SEARCH_HTML}</div></div></div><main>
 <nav>{must_nav}<a href="javascript:void(0)" data-t="us"{us_on}>美股市場</a><a href="javascript:void(0)" data-t="tw">台股市場</a>{qa_nav}<a href="javascript:void(0)" data-t="news">新聞頭條</a><a href="javascript:void(0)" data-t="rel">市場關聯</a></nav>
 {must_section(must)}
@@ -891,7 +891,7 @@ def build(use_llm=True):
 {qa_sec}
 <section id="news"><h2>Headlines<span class="zh">新聞頭條</span></h2>{news_html(use_llm=use_llm)}</section>
 {REL}
-</main><script>{JS}</script><script>{SEARCH_JS}</script><script>{REL_JS}</script></body></html>"""
+</main>{NOTE_HTML}<script>{JS}</script><script>{SEARCH_JS}</script><script>{REL_JS}</script><script>{NOTE_JS}</script></body></html>"""
     os.makedirs(M.OUTDIR, exist_ok=True)
     out = os.path.join(M.OUTDIR, f"宜芳日報_{today:%Y-%m-%d}.html")
     with open(out, "w", encoding="utf-8") as fh:
@@ -1058,6 +1058,70 @@ $('rper').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 svg.addEventListener('click',e=>{const g=e.target.closest('.node');if(g){show(g.dataset.id);if(cur)try{$('rdetail').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}}});
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(D){const c=cur;draw();if(c&&mob!==null){}}},150)});
 load(0)})();"""
+
+
+# 2026-12-31 用戶「Market Daily 要建立一個筆記框 可移動」「筆記內容再匯入notebook daily」：
+# 浮動筆記框，拖曳標題列移動（位置記在瀏覽器），Enter＝換行，草稿自動存瀏覽器。
+# 按「寫入筆記」→ 本機 wd_note_server.py（127.0.0.1:8878）→ vault 91快速筆記 → Notebook Daily「我的筆記」。
+# 公開頁是 https，Safari 擋 https→http 的 fetch，所以改開一個小視窗走 GET /nb（頂層導覽不受限），
+# 寫完小視窗 postMessage 回來並自動關閉；本機 file:// 開啟時直接 fetch POST /notebook。筆記內容不上 GitHub。
+NOTE_CSS = """
+#mdn{position:fixed;right:24px;bottom:24px;z-index:60;width:340px;max-width:calc(100vw - 16px);background:#fff;
+border:1px solid var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+#mdn .hd{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--line);
+cursor:move;user-select:none;-webkit-user-select:none;touch-action:none;font:700 15px/1.6 var(--head);color:var(--ink)}
+#mdn .hd button{border:none;background:none;padding:0 4px;font:15px/1.6 var(--head);color:var(--navy);cursor:pointer}
+#mdn textarea{display:block;width:100%;box-sizing:border-box;height:150px;min-height:70px;padding:8px 10px;border:none;
+border-radius:0;outline:none;resize:vertical;background:#fff;color:var(--ink);font:17px/1.6 var(--serif)}
+#mdn .ft{display:flex;align-items:center;gap:10px;padding:6px 10px;border-top:1px solid var(--line)}
+#mdn .ft button{padding:3px 14px;border:1px solid var(--navy);border-radius:0;background:var(--navy);color:#fff;
+font:15px/1.6 var(--head);cursor:pointer}
+#mdn .ft span{font:13px/1.4 var(--head);color:var(--sub)}
+#mdn.min textarea,#mdn.min .ft{display:none}#mdn.min{width:auto}#mdn.min .hd{border-bottom:none;gap:14px}
+@media(max-width:760px){#mdn{display:none}}
+"""
+NOTE_HTML = (
+    '<div id="mdn"><div class="hd"><span>Notes 筆記</span><button type="button" id="mdnm">收合</button></div>'
+    '<textarea id="mdnt" aria-label="Notes 筆記"></textarea>'
+    '<div class="ft"><button type="button" id="mdns">寫入筆記</button><span id="mdnh">拖曳標題列可移動</span></div></div>'
+)
+NOTE_JS = r"""(function(){
+const B=document.getElementById('mdn');if(!B)return;
+const T=document.getElementById('mdnt'),H=document.getElementById('mdnh'),hd=B.querySelector('.hd');
+const S='http://127.0.0.1:8878',LS=localStorage;
+const get=k=>{try{return LS.getItem(k)}catch(e){return null}},set=(k,v)=>{try{LS.setItem(k,v)}catch(e){}};
+T.value=get('md_note_draft')||'';
+T.addEventListener('input',()=>set('md_note_draft',T.value));
+function place(x,y){const r=B.getBoundingClientRect();
+x=Math.max(0,Math.min(x,innerWidth-r.width));y=Math.max(0,Math.min(y,innerHeight-r.height));
+B.style.left=x+'px';B.style.top=y+'px';B.style.right='auto';B.style.bottom='auto';return[x,y]}
+function restore(){try{const p=JSON.parse(get('md_note_pos')||'null');if(p)place(p[0],p[1])}catch(e){}}
+if(get('md_note_min')==='1')B.classList.add('min');
+const mb=document.getElementById('mdnm');
+const lab=()=>{mb.textContent=B.classList.contains('min')?'展開':'收合'};lab();
+mb.addEventListener('click',()=>{B.classList.toggle('min');set('md_note_min',B.classList.contains('min')?'1':'0');lab();
+if(B.style.left)place(parseFloat(B.style.left),parseFloat(B.style.top))});
+restore();addEventListener('resize',()=>{if(B.style.left)place(parseFloat(B.style.left),parseFloat(B.style.top))});
+let d=null;
+hd.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;const r=B.getBoundingClientRect();
+d=[e.clientX-r.left,e.clientY-r.top];hd.setPointerCapture(e.pointerId);e.preventDefault()});
+hd.addEventListener('pointermove',e=>{if(d)place(e.clientX-d[0],e.clientY-d[1])});
+const up=()=>{if(!d)return;d=null;set('md_note_pos',JSON.stringify([parseFloat(B.style.left),parseFloat(B.style.top)]))};
+hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
+let wait=null;
+function done(){clearTimeout(wait);T.value='';set('md_note_draft','');H.textContent='已寫入 Notebook Daily'}
+addEventListener('message',e=>{if(e.origin===S&&e.data&&e.data.nb==='ok')done()});
+document.getElementById('mdns').addEventListener('click',()=>{const text=T.value.trim();if(!text)return;
+if(location.protocol!=='https:'){H.textContent='寫入中';
+fetch(S+'/notebook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})
+.then(r=>r.json()).then(j=>{if(j.ok)done();else throw 0}).catch(()=>{H.textContent='筆記伺服器未啟動，內容保留在框內'});return}
+const q=encodeURIComponent(text);
+if(q.length>60000){H.textContent='內容過長，請分次寫入';return}
+const w=window.open(S+'/nb?text='+q,'mdnb','width=380,height=170');
+if(!w){H.textContent='小視窗被擋，請允許本站彈出視窗';return}
+H.textContent='寫入中';clearTimeout(wait);
+wait=setTimeout(()=>{H.textContent='未收到確認，內容保留；請從 Dock 開 Notebook Daily 後再按一次'},5000)});
+})();"""
 
 
 REPO = os.environ.get("YIFANG_REPO") or os.path.expanduser("~/yifang-daily")  # GitHub Pages：https://iriswen518-alt.github.io/yifang-daily/
