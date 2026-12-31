@@ -1063,6 +1063,7 @@ load(0)})();"""
 # 2026-12-31 用戶「Market Daily 要建立一個筆記框 可移動」「筆記內容再匯入notebook daily」：
 # 浮動筆記框，拖曳標題列移動（位置記在瀏覽器），Enter＝換行，草稿自動存瀏覽器。
 # 2026-12-31 用戶截圖底列（寫入筆記鈕＋提示）「移除」→ 無底列，⌘＋Enter 寫入，狀態顯示在標題列。
+# 2026-12-31 用戶「筆記若輸入英文 第一個字為大寫」：開頭英文字母自動大寫（頁面即時改，後端也保底）。
 # ⌘＋Enter → 本機 wd_note_server.py（127.0.0.1:8878）→ vault 91快速筆記 → Notebook Daily「我的筆記」。
 # 公開頁是 https，Safari 擋 https→http 的 fetch，所以改開一個小視窗走 GET /nb（頂層導覽不受限），
 # 寫完小視窗 postMessage 回來並自動關閉；本機 file:// 開啟時直接 fetch POST /notebook。筆記內容不上 GitHub。
@@ -1092,7 +1093,8 @@ const T=document.getElementById('mdnt'),H=document.getElementById('mdnh'),hd=B.q
 const S='http://127.0.0.1:8878',LS=localStorage;
 const get=k=>{try{return LS.getItem(k)}catch(e){return null}},set=(k,v)=>{try{LS.setItem(k,v)}catch(e){}};
 T.value=get('md_note_draft')||'';
-T.addEventListener('input',()=>set('md_note_draft',T.value));
+function cap(){const v=T.value,m=v.match(/^\s*/)[0].length,c=v.charAt(m);if(c>='a'&&c<='z'){const a=T.selectionStart,b=T.selectionEnd;T.value=v.slice(0,m)+c.toUpperCase()+v.slice(m+1);T.setSelectionRange(a,b)}}
+T.addEventListener('input',e=>{if(!e.isComposing)cap();set('md_note_draft',T.value)});
 function place(x,y){const r=B.getBoundingClientRect();
 x=Math.max(0,Math.min(x,innerWidth-r.width));y=Math.max(0,Math.min(y,innerHeight-r.height));
 B.style.left=x+'px';B.style.top=y+'px';B.style.right='auto';B.style.bottom='auto';return[x,y]}

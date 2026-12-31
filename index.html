@@ -303,7 +303,8 @@ const T=document.getElementById('mdnt'),H=document.getElementById('mdnh'),hd=B.q
 const S='http://127.0.0.1:8878',LS=localStorage;
 const get=k=>{try{return LS.getItem(k)}catch(e){return null}},set=(k,v)=>{try{LS.setItem(k,v)}catch(e){}};
 T.value=get('md_note_draft')||'';
-T.addEventListener('input',()=>set('md_note_draft',T.value));
+function cap(){const v=T.value,m=v.match(/^\s*/)[0].length,c=v.charAt(m);if(c>='a'&&c<='z'){const a=T.selectionStart,b=T.selectionEnd;T.value=v.slice(0,m)+c.toUpperCase()+v.slice(m+1);T.setSelectionRange(a,b)}}
+T.addEventListener('input',e=>{if(!e.isComposing)cap();set('md_note_draft',T.value)});
 function place(x,y){const r=B.getBoundingClientRect();
 x=Math.max(0,Math.min(x,innerWidth-r.width));y=Math.max(0,Math.min(y,innerHeight-r.height));
 B.style.left=x+'px';B.style.top=y+'px';B.style.right='auto';B.style.bottom='auto';return[x,y]}
