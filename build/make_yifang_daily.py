@@ -1074,7 +1074,7 @@ border:1px solid var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.12)}
 cursor:move;user-select:none;-webkit-user-select:none;touch-action:none;font:700 15px/1.6 var(--head);color:var(--ink)}
 #mdn .hd button{border:none;background:none;padding:0 4px;font:15px/1.6 var(--head);color:var(--navy);cursor:pointer}
 #mdn textarea{display:block;width:100%;box-sizing:border-box;height:150px;min-height:70px;padding:8px 10px;border:none;
-border-radius:0;outline:none;resize:vertical;background:#fff;color:var(--ink);font:17px/1.6 var(--serif)}
+border-radius:0;outline:none;resize:vertical;background:#fff;color:var(--ink);font:17px/1.7 var(--serif)}
 #mdn .ft{display:flex;align-items:center;gap:10px;padding:6px 10px;border-top:1px solid var(--line)}
 #mdn .ft button{padding:3px 14px;border:1px solid var(--navy);border-radius:0;background:var(--navy);color:#fff;
 font:15px/1.6 var(--head);cursor:pointer}
