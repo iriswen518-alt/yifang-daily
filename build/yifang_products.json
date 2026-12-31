@@ -170,5 +170,57 @@
 "2382": {
 "en": "PC & servers",
 "zh": "筆電與伺服器"
+},
+"3014": {
+"en": "Ctrl IC",
+"zh": "控制器晶片與IC"
+},
+"6214": {
+"en": "FinTech",
+"zh": "金融科技服務"
+},
+"2480": {
+"en": "SecStor",
+"zh": "資訊安全與儲存"
+},
+"2466": {
+"en": "RelayLED",
+"zh": "繼電器與LED燈"
+},
+"3023": {
+"en": "Conncabl",
+"zh": "連接器與線材"
+},
+"2395": {
+"en": "Embedded",
+"zh": "嵌入式電腦"
+},
+"6515": {
+"en": "TestSock",
+"zh": "測試插座與夾具"
+},
+"4919": {
+"en": "MicroIC",
+"zh": "微控制器與IC"
+},
+"PLTR": {
+"en": "Data analytics platform",
+"zh": "資料分析平台"
+},
+"CSCO": {
+"en": "Networking & security solutions",
+"zh": "網路與安全解決方案"
+},
+"TSLA": {
+"en": "Electric vehicles & energy",
+"zh": "電動車與能源"
+},
+"IBM": {
+"en": "Hybrid cloud & AI services",
+"zh": "混合雲與 AI 服務"
+},
+"NVDA": {
+"en": "AI & graphics chips",
+"zh": "AI 與圖形晶片"
 }
 }
