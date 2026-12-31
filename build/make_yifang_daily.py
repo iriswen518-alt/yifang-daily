@@ -1062,7 +1062,8 @@ load(0)})();"""
 
 # 2026-12-31 用戶「Market Daily 要建立一個筆記框 可移動」「筆記內容再匯入notebook daily」：
 # 浮動筆記框，拖曳標題列移動（位置記在瀏覽器），Enter＝換行，草稿自動存瀏覽器。
-# 按「寫入筆記」→ 本機 wd_note_server.py（127.0.0.1:8878）→ vault 91快速筆記 → Notebook Daily「我的筆記」。
+# 2026-12-31 用戶截圖底列（寫入筆記鈕＋提示）「移除」→ 無底列，⌘＋Enter 寫入，狀態顯示在標題列。
+# ⌘＋Enter → 本機 wd_note_server.py（127.0.0.1:8878）→ vault 91快速筆記 → Notebook Daily「我的筆記」。
 # 公開頁是 https，Safari 擋 https→http 的 fetch，所以改開一個小視窗走 GET /nb（頂層導覽不受限），
 # 寫完小視窗 postMessage 回來並自動關閉；本機 file:// 開啟時直接 fetch POST /notebook。筆記內容不上 GitHub。
 NOTE_CSS = """
@@ -1076,14 +1077,14 @@ border-radius:0;outline:none;resize:vertical;background:#fff;color:var(--ink);fo
 #mdn .ft{display:flex;align-items:center;gap:10px;padding:6px 10px;border-top:1px solid var(--line)}
 #mdn .ft button{padding:3px 14px;border:1px solid var(--navy);border-radius:0;background:var(--navy);color:#fff;
 font:15px/1.6 var(--head);cursor:pointer}
-#mdn .ft span{font:13px/1.4 var(--head);color:var(--sub)}
+#mdn .hd i{margin-left:10px;font:400 13px/1.4 var(--head);color:var(--sub)}
 #mdn.min textarea,#mdn.min .ft{display:none}#mdn.min{width:auto}#mdn.min .hd{border-bottom:none;gap:14px}
 @media(max-width:760px){#mdn{display:none}}
 """
 NOTE_HTML = (
-    '<div id="mdn"><div class="hd"><span>Notes 筆記</span><button type="button" id="mdnm">收合</button></div>'
+    '<div id="mdn"><div class="hd"><span>Notes 筆記<i id="mdnh"></i></span><button type="button" id="mdnm">收合</button></div>'
     '<textarea id="mdnt" aria-label="Notes 筆記"></textarea>'
-    '<div class="ft"><button type="button" id="mdns">寫入筆記</button><span id="mdnh">拖曳標題列可移動</span></div></div>'
+    '</div>'
 )
 NOTE_JS = r"""(function(){
 const B=document.getElementById('mdn');if(!B)return;
@@ -1109,18 +1110,19 @@ hd.addEventListener('pointermove',e=>{if(d)place(e.clientX-d[0],e.clientY-d[1])}
 const up=()=>{if(!d)return;d=null;set('md_note_pos',JSON.stringify([parseFloat(B.style.left),parseFloat(B.style.top)]))};
 hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
 let wait=null;
-function done(){clearTimeout(wait);T.value='';set('md_note_draft','');H.textContent='已寫入 Notebook Daily'}
+function done(){clearTimeout(wait);T.value='';set('md_note_draft','');H.textContent='已寫入';setTimeout(()=>{H.textContent=''},4000)}
 addEventListener('message',e=>{if(e.origin===S&&e.data&&e.data.nb==='ok')done()});
-document.getElementById('mdns').addEventListener('click',()=>{const text=T.value.trim();if(!text)return;
+T.addEventListener('keydown',e=>{if(!(e.key==='Enter'&&(e.metaKey||e.ctrlKey))||e.isComposing)return;
+e.preventDefault();const text=T.value.trim();if(!text)return;
 if(location.protocol!=='https:'){H.textContent='寫入中';
 fetch(S+'/notebook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})
-.then(r=>r.json()).then(j=>{if(j.ok)done();else throw 0}).catch(()=>{H.textContent='筆記伺服器未啟動，內容保留在框內'});return}
+.then(r=>r.json()).then(j=>{if(j.ok)done();else throw 0}).catch(()=>{H.textContent='未寫入，內容保留'});return}
 const q=encodeURIComponent(text);
-if(q.length>60000){H.textContent='內容過長，請分次寫入';return}
+if(q.length>60000){H.textContent='內容過長';return}
 const w=window.open(S+'/nb?text='+q,'mdnb','width=380,height=170');
-if(!w){H.textContent='小視窗被擋，請允許本站彈出視窗';return}
+if(!w){H.textContent='請允許彈出視窗';return}
 H.textContent='寫入中';clearTimeout(wait);
-wait=setTimeout(()=>{H.textContent='未收到確認，內容保留；請從 Dock 開 Notebook Daily 後再按一次'},5000)});
+wait=setTimeout(()=>{H.textContent='未寫入，內容保留'},5000)});
 })();"""
 
 
