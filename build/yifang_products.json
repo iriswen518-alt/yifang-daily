@@ -222,5 +222,33 @@
 "NVDA": {
 "en": "AI & graphics chips",
 "zh": "AI 與圖形晶片"
+},
+"2345": {
+"en": "Network switches & edge servers",
+"zh": "網路交換機與邊緣伺服器"
+},
+"3022": {
+"en": "Industrial AI & networking gear",
+"zh": "工業 AI 與網路設備"
+},
+"1303": {
+"en": "Plastic & electronic materials",
+"zh": "塑膠與電子材料"
+},
+"2883": {
+"en": "Financial & insurance services",
+"zh": "金融與保險服務"
+},
+"2344": {
+"en": "Memory & semiconductor solutions",
+"zh": "記憶體與半導體解決方案"
+},
+"XOM": {
+"en": "Oil & Gas Production",
+"zh": "油氣勘探與生產"
+},
+"ANET": {
+"en": "Data Center Networking",
+"zh": "資料中心網路解決方案"
 }
 }
